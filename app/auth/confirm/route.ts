@@ -17,13 +17,16 @@ function isEmailOtpType(value: string | null): value is EmailOtpType {
 }
 
 /**
- * Приземление magic link.
+ * Приземление magic link. Поддерживаются оба формата ссылки.
  *
- * Основной путь — token_hash + verifyOtp: шаблон письма отдаёт ссылку сразу
- * сюда, и обмен происходит на сервере, где живёт сессионная кука.
+ * `code` — то, что приходит с дефолтным шаблоном письма Supabase: ссылка ведёт
+ * на /auth/v1/verify, GoTrue проверяет токен и возвращает сюда код PKCE.
+ * Обмен требует code_verifier из куки, которую поставил signInWithOtp, поэтому
+ * ссылку нужно открывать в том же браузере, где запрашивался вход.
  *
- * Ветка с `code` оставлена для дефолтного шаблона Supabase, который сначала
- * ведёт на /auth/v1/verify и возвращается уже с кодом.
+ * `token_hash` — путь для кастомного шаблона с {{ .TokenHash }} (доступен на
+ * платных тарифах или со своим SMTP). Проверяется первым: он короче на один
+ * редирект и не зависит от куки.
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl

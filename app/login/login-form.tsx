@@ -31,6 +31,9 @@ export function LoginForm({ next }: { next?: string }) {
           него — она действует один раз.
         </p>
         <p className="text-xs text-slate-500 dark:text-slate-400">
+          Открывайте ссылку в этом же браузере — обмен кода привязан к нему.
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Не пришло? Проверьте спам и попробуйте ещё раз через минуту.
         </p>
       </div>

@@ -48,21 +48,24 @@ npm run db:types     # перегенерировать lib/supabase/database.ty
 | Site URL | `http://localhost:3000` |
 | Redirect URLs | `http://localhost:3000/**` |
 
-**Authentication → Email Templates → Magic Link** — заменить тело письма на
-ссылку с `{{ .TokenHash }}`:
+Шаблон письма менять **не нужно** — приложение работает с дефолтным.
+
+Дефолтный шаблон ведёт на `{{ .ConfirmationURL }}`, то есть на
+`/auth/v1/verify`; GoTrue проверяет токен и возвращает пользователя на
+`/auth/confirm?code=…`, где `exchangeCodeForSession` завершает вход. Редактор
+шаблонов на бесплатном тарифе закрыт, и это ничему не мешает.
+
+Есть один побочный эффект PKCE: **ссылку из письма нужно открывать в том же
+браузере**, где запрашивался вход — там лежит кука с `code_verifier`. Иначе
+будет ошибка «PKCE code verifier not found in storage». На экране «письмо
+отправлено» об этом написано.
+
+Если когда-нибудь появится платный тариф или свой SMTP, можно перевести письмо
+на более короткий путь — `/auth/confirm` обрабатывает и его:
 
 ```html
-<h2>Вход в Tracker</h2>
-<p>
-  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">
-    Войти
-  </a>
-</p>
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Войти</a>
 ```
-
-Это обязательный шаг. Дефолтный шаблон ведёт на `{{ .ConfirmationURL }}`, а при
-PKCE-флоу обмен кода должен происходить на сервере — там, где лежит сессионная
-кука. Приложение умеет обработать и `code`, но `token_hash` — основной путь.
 
 > Встроенный SMTP Supabase ограничен несколькими письмами в час. Для одного
 > пользователя этого хватает; при активной отладке стоит подключить свой SMTP.
@@ -91,7 +94,7 @@ npm run db:types     # перегенерировать типы БД
 app/
   page.tsx              дашборд (защищён)
   login/                форма входа + Server Action signIn
-  auth/confirm/         приземление magic link (verifyOtp)
+  auth/confirm/         приземление magic link (code / token_hash)
   auth/actions.ts       signOut
 proxy.ts                защита маршрутов и обновление сессии
                         (в Next 16 это бывший middleware.ts)
