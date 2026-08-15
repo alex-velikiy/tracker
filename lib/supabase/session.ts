@@ -1,0 +1,79 @@
+import { createServerClient } from '@supabase/ssr'
+import { NextResponse, type NextRequest } from 'next/server'
+
+import type { Database } from '@/lib/supabase/database.types'
+import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
+
+/** Пути, доступные без сессии. */
+const PUBLIC_PATHS = ['/login', '/auth']
+
+function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  )
+}
+
+/**
+ * Обновляет access-token в куках и закрывает приложение от неавторизованных.
+ *
+ * Осторожно с возвращаемым значением: @supabase/ssr требует отдать наружу
+ * именно тот объект ответа, в который клиент записал свежие куки. Если создать
+ * новый NextResponse и не перенести куки, обновлённый токен потеряется, и
+ * пользователя будет разлогинивать примерно раз в час.
+ */
+export async function updateSession(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request })
+
+  const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll()
+      },
+      setAll(cookiesToSet) {
+        for (const { name, value } of cookiesToSet) {
+          request.cookies.set(name, value)
+        }
+        supabaseResponse = NextResponse.next({ request })
+        for (const { name, value, options } of cookiesToSet) {
+          supabaseResponse.cookies.set(name, value, options)
+        }
+      },
+    },
+  })
+
+  // Именно getUser(): он проверяет токен на сервере Supabase.
+  // getSession() читает куки на доверии и для защиты маршрутов не годится.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const { pathname } = request.nextUrl
+
+  if (!user && !isPublicPath(pathname)) {
+    const loginUrl = request.nextUrl.clone()
+    loginUrl.pathname = '/login'
+    loginUrl.search = ''
+    // Куда вернуть после входа
+    if (pathname !== '/') {
+      loginUrl.searchParams.set('next', pathname)
+    }
+    const redirectResponse = NextResponse.redirect(loginUrl)
+    for (const cookie of supabaseResponse.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie)
+    }
+    return redirectResponse
+  }
+
+  if (user && pathname === '/login') {
+    const homeUrl = request.nextUrl.clone()
+    homeUrl.pathname = '/'
+    homeUrl.search = ''
+    const redirectResponse = NextResponse.redirect(homeUrl)
+    for (const cookie of supabaseResponse.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie)
+    }
+    return redirectResponse
+  }
+
+  return supabaseResponse
+}

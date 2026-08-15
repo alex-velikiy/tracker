@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tracker
 
-## Getting Started
+Персональная система саморазвития с механикой RPG. Продуктовые решения и
+доменная модель описаны в [CLAUDE.md](./CLAUDE.md) — он источник правды,
+этот файл только про запуск.
 
-First, run the development server:
+Текущее состояние: **этап 1** — схема БД, RLS и вход по magic link.
+
+## Стек
+
+Next.js 16 (App Router) · TypeScript strict · Tailwind 4 · Supabase (Postgres,
+Auth, RLS) · Zod · date-fns · Vitest
+
+## Первый запуск
+
+### 1. Создать проект Supabase
+
+1. https://supabase.com/dashboard → **New project**. Регион — ближайший,
+   пароль от БД сохранить.
+2. Project Settings → **API**: скопировать **Project URL** и **anon** (он же
+   publishable) ключ.
+3. Project Settings → **General**: скопировать **Reference ID**.
+
+### 2. Переменные окружения
+
+```bash
+cp .env.example .env.local
+```
+
+Заполнить `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+
+### 3. Применить миграции
+
+```bash
+npm install
+npx supabase login
+npx supabase link --project-ref <reference-id>
+npm run db:push
+npm run db:types     # перегенерировать lib/supabase/database.types.ts
+```
+
+### 4. Настроить Auth в дашборде
+
+**Authentication → URL Configuration**
+
+| Поле | Значение |
+|---|---|
+| Site URL | `http://localhost:3000` |
+| Redirect URLs | `http://localhost:3000/**` |
+
+**Authentication → Email Templates → Magic Link** — заменить тело письма на
+ссылку с `{{ .TokenHash }}`:
+
+```html
+<h2>Вход в Tracker</h2>
+<p>
+  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">
+    Войти
+  </a>
+</p>
+```
+
+Это обязательный шаг. Дефолтный шаблон ведёт на `{{ .ConfirmationURL }}`, а при
+PKCE-флоу обмен кода должен происходить на сервере — там, где лежит сессионная
+кука. Приложение умеет обработать и `code`, но `token_hash` — основной путь.
+
+> Встроенный SMTP Supabase ограничен несколькими письмами в час. Для одного
+> пользователя этого хватает; при активной отладке стоит подключить свой SMTP.
+
+### 5. Запустить
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Команды
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run dev          # локальная разработка
+npm run build        # прод-сборка, должна проходить без ошибок TS
+npm run typecheck    # tsc --noEmit
+npm run lint
+npm run test         # vitest
+npm run db:push      # применить миграции
+npm run db:types     # перегенерировать типы БД
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Структура
 
-## Learn More
+```
+app/
+  page.tsx              дашборд (защищён)
+  login/                форма входа + Server Action signIn
+  auth/confirm/         приземление magic link (verifyOtp)
+  auth/actions.ts       signOut
+proxy.ts                защита маршрутов и обновление сессии
+                        (в Next 16 это бывший middleware.ts)
+lib/
+  supabase/             клиенты: server / client / session, типы БД
+  db/mappers.ts         единственный слой snake_case ↔ camelCase
+  types/domain.ts       доменные типы и Zod-схемы
+supabase/migrations/    схема, RLS, bootstrap пользователя
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Что гарантирует база
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **RLS на всех таблицах** — доступ только к своим строкам через `auth.uid()`.
+- **`entries` без политик update/delete** — журнал append-only, откат делается
+  компенсирующей записью.
+- **`spheres` / `tasks` / `seasons` без политики delete** — данные не удаляются
+  физически, только `archived_at`.
+- **`entries_task_date_uniq`** — уникальность `(task_id, date)` для дневных
+  статусов: защита от двойного штрафа при открытии с двух устройств.
+- **CHECK-ограничения на `tasks`** — набор полей должен соответствовать `kind`.
+- **Триггер `on_auth_user_created`** — при регистрации создаёт настройки и
+  первый сезон; `last_processed_date` остаётся `null`, чтобы закрытие дня не
+  оштрафовало за прошлое.

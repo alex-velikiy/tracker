@@ -1,0 +1,97 @@
+import { z } from 'zod'
+
+/**
+ * Доменные типы в camelCase. В БД всё в snake_case; единственное место
+ * преобразования — lib/db/mappers.ts (CLAUDE.md, раздел 9).
+ *
+ * Zod-схемы описывают правила, которые уже стоят CHECK-ограничениями в
+ * миграциях. Дублирование намеренное: база — последний рубеж, форма должна
+ * ловить ошибку раньше и по-русски.
+ */
+
+export const taskKindSchema = z.enum(['daily', 'adhoc'])
+export type TaskKind = z.infer<typeof taskKindSchema>
+
+export const entryStatusSchema = z.enum([
+  'full',
+  'min',
+  'missed',
+  'rest',
+  'adhoc',
+  'adjustment',
+])
+export type EntryStatus = z.infer<typeof entryStatusSchema>
+
+/** Дата без времени, в таймзоне пользователя: 'YYYY-MM-DD'. */
+export const isoDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ожидается YYYY-MM-DD')
+
+export const sphereSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  name: z.string().min(1),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  sortOrder: z.number().int(),
+  xpPerLevel: z.number().int().positive(),
+  hpFloor: z.number().int().max(0),
+  isActive: z.boolean(),
+  createdAt: z.string(),
+  archivedAt: z.string().nullable(),
+})
+export type Sphere = z.infer<typeof sphereSchema>
+
+export const taskSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  sphereId: z.uuid(),
+  title: z.string().min(1),
+  notes: z.string().nullable(),
+  kind: taskKindSchema,
+  xpFull: z.number().int().nullable(),
+  xpMin: z.number().int().nullable(),
+  xpMiss: z.number().int().nullable(),
+  xpValue: z.number().int().nullable(),
+  dailyCap: z.number().int().nullable(),
+  restDaysPerWeek: z.number().int().min(0).max(7),
+  isActive: z.boolean(),
+  createdDate: isoDateSchema,
+  createdAt: z.string(),
+  archivedAt: z.string().nullable(),
+})
+export type Task = z.infer<typeof taskSchema>
+
+export const entrySchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  sphereId: z.uuid(),
+  taskId: z.uuid().nullable(),
+  seasonId: z.uuid(),
+  date: isoDateSchema,
+  status: entryStatusSchema,
+  xpDelta: z.number().int(),
+  note: z.string().nullable(),
+  createdAt: z.string(),
+})
+export type Entry = z.infer<typeof entrySchema>
+
+export const seasonSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  name: z.string().min(1),
+  startDate: isoDateSchema,
+  lengthDays: z.number().int().positive(),
+  endedAt: z.string().nullable(),
+  createdAt: z.string(),
+})
+export type Season = z.infer<typeof seasonSchema>
+
+export const userSettingsSchema = z.object({
+  userId: z.uuid(),
+  timezone: z.string().min(1),
+  dayCutoffHour: z.number().int().min(0).max(23),
+  lastProcessedDate: isoDateSchema.nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type UserSettings = z.infer<typeof userSettingsSchema>
