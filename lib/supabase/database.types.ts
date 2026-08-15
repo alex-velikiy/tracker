@@ -7,6 +7,36 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.15"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       entries: {
@@ -17,7 +47,7 @@ export type Database = {
           note: string | null
           season_id: string
           sphere_id: string
-          status: Database['public']['Enums']['entry_status']
+          status: Database["public"]["Enums"]["entry_status"]
           task_id: string | null
           user_id: string
           xp_delta: number
@@ -29,7 +59,7 @@ export type Database = {
           note?: string | null
           season_id: string
           sphere_id: string
-          status: Database['public']['Enums']['entry_status']
+          status: Database["public"]["Enums"]["entry_status"]
           task_id?: string | null
           user_id: string
           xp_delta: number
@@ -41,12 +71,34 @@ export type Database = {
           note?: string | null
           season_id?: string
           sphere_id?: string
-          status?: Database['public']['Enums']['entry_status']
+          status?: Database["public"]["Enums"]["entry_status"]
           task_id?: string | null
           user_id?: string
           xp_delta?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "entries_season_fk"
+            columns: ["season_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "entries_sphere_fk"
+            columns: ["sphere_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "spheres"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "entries_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       seasons: {
         Row: {
@@ -125,7 +177,7 @@ export type Database = {
           daily_cap: number | null
           id: string
           is_active: boolean
-          kind: Database['public']['Enums']['task_kind']
+          kind: Database["public"]["Enums"]["task_kind"]
           notes: string | null
           rest_days_per_week: number
           sphere_id: string
@@ -143,7 +195,7 @@ export type Database = {
           daily_cap?: number | null
           id?: string
           is_active?: boolean
-          kind: Database['public']['Enums']['task_kind']
+          kind: Database["public"]["Enums"]["task_kind"]
           notes?: string | null
           rest_days_per_week?: number
           sphere_id: string
@@ -161,7 +213,7 @@ export type Database = {
           daily_cap?: number | null
           id?: string
           is_active?: boolean
-          kind?: Database['public']['Enums']['task_kind']
+          kind?: Database["public"]["Enums"]["task_kind"]
           notes?: string | null
           rest_days_per_week?: number
           sphere_id?: string
@@ -172,7 +224,15 @@ export type Database = {
           xp_miss?: number | null
           xp_value?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "tasks_sphere_fk"
+            columns: ["sphere_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "spheres"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       user_settings: {
         Row: {
@@ -209,11 +269,140 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      entry_status: 'full' | 'min' | 'missed' | 'rest' | 'adhoc' | 'adjustment'
-      task_kind: 'daily' | 'adhoc'
+      entry_status: "full" | "min" | "missed" | "rest" | "adhoc" | "adjustment"
+      task_kind: "daily" | "adhoc"
     }
     CompositeTypes: {
       [_ in never]: never
     }
   }
 }
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      entry_status: ["full", "min", "missed", "rest", "adhoc", "adjustment"],
+      task_kind: ["daily", "adhoc"],
+    },
+  },
+} as const
