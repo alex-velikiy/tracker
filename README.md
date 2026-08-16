@@ -84,6 +84,7 @@ npm run dev
 
 ## Деплой
 
+Репозиторий: https://github.com/alex-velikiy/tracker (ветка `main`).
 Vercel, проект `av-1f35/tracker`. Прод: https://tracker-av-1f35.vercel.app
 
 ```bash

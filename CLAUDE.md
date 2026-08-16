@@ -265,14 +265,14 @@ cursor = last + 1 день
 
 | Что | Где |
 |---|---|
-| Исходники — **источник правды** | `D:\Tracker`, локальный git без remote |
+| Исходники — **источник правды** | `D:\Tracker`, ветка `main` |
+| Репозиторий | https://github.com/alex-velikiy/tracker |
 | Приложение | Vercel, проект `av-1f35/tracker` |
 | Прод | https://tracker-av-1f35.vercel.app |
 | БД и Auth | Supabase, ref `qyivtzjcdqsxnbrndoxt` |
 
 На Vercel лежит собранный снимок, а не репозиторий: править там нечего и
-восстановить исходники оттуда нельзя. **Резервной копии кода нет** — стоит
-завести remote на GitHub, это заодно включит автодеплой по push.
+восстановить исходники оттуда нельзя. Копия кода — на GitHub.
 
 ### Порядок изменения
 
@@ -280,8 +280,12 @@ cursor = last + 1 день
 2. `npm run typecheck && npm run lint && npm run test && npm run build` — всё должно быть зелёным.
 3. Если менялась схема: новая миграция в `supabase/migrations/`, затем
    `npm run db:push` и `npm run db:types`.
-4. `git commit`.
+4. `git commit && git push`.
 5. `npx vercel deploy --prod`.
+
+Шаг 5 нужен, пока Vercel не связан с GitHub. После связывания
+(**Project → Settings → Git**, только через дашборд) деплой идёт по push в
+`main`, и команда становится лишней.
 
 **Деплой и база разъезжаются.** `vercel deploy` не трогает БД, `db push` не
 трогает приложение. Изменение, затрагивающее схему, требует обоих шагов, и
