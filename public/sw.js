@@ -70,7 +70,12 @@ async function networkFirst(request) {
 
     // Кэшируем только удачные ответы: редирект на /login и страницы ошибок
     // офлайн показывать незачем.
-    if (response.ok && response.type === 'basic') {
+    //
+    // no-store уважаем: так помечены выгрузки, и класть их в кэш нельзя —
+    // это и лишний вес, и риск отдать офлайн устаревший файл как свежий.
+    const noStore = (response.headers.get('Cache-Control') || '').includes('no-store')
+
+    if (response.ok && response.type === 'basic' && !noStore) {
       const cache = await caches.open(PAGES_CACHE)
       cache.put(request, response.clone())
     }
@@ -111,9 +116,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  // Обмен кода из письма и выход не должны обслуживаться из кэша ни при каких
-  // условиях: это разовые ссылки.
+  // Обмен кода из письма не должен обслуживаться из кэша ни при каких условиях:
+  // это разовая ссылка. Выгрузки — тем более: файл должен собираться заново.
   if (url.pathname.startsWith('/auth/')) return
+  if (url.pathname.startsWith('/export/')) return
 
   if (isAsset(url)) {
     event.respondWith(cacheFirst(request))

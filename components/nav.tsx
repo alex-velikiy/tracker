@@ -8,6 +8,7 @@ const LINKS = [
   { href: '/tasks', label: 'События' },
   { href: '/history', label: 'История' },
   { href: '/season', label: 'Сезон' },
+  { href: '/settings', label: 'Настройки' },
 ] as const
 
 export function Nav({ current }: { current: string }) {
