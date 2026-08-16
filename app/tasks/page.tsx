@@ -8,6 +8,7 @@ import { Nav } from '@/components/nav'
 import { listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { requireUser } from '@/lib/supabase/auth'
+import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
 export const metadata: Metadata = {
   title: 'События — Tracker',
@@ -57,8 +58,8 @@ export default async function TasksPage() {
                 <h2 className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-slate-100">
                   <span
                     aria-hidden
-                    style={{ backgroundColor: sphere.color }}
-                    className="size-3 shrink-0 rounded-full"
+                    style={sphereColorVars(sphere.color)}
+                    className="sphere-bg size-3 shrink-0 rounded-full"
                   />
                   {sphere.name}
                 </h2>

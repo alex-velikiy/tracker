@@ -8,6 +8,7 @@ import { idleFormState } from '@/lib/actions/state'
 import { pluralize } from '@/lib/format/plural'
 import { isMarked, type DayStatus } from '@/lib/scoring/day'
 import type { Sphere, Task } from '@/lib/types/domain'
+import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
 function ClearButton() {
   const { pending } = useFormStatus()
@@ -89,8 +90,8 @@ export function ChecklistRow({
       <div className="flex items-start gap-3">
         <span
           aria-hidden
-          style={{ backgroundColor: sphere?.color }}
-          className="mt-1.5 size-2.5 shrink-0 rounded-full"
+          style={sphereColorVars(sphere?.color ?? '#64748b')}
+          className="sphere-bg mt-1.5 size-2.5 shrink-0 rounded-full"
         />
         <div className="min-w-0 flex-1">
           <p className="font-medium text-slate-900 dark:text-slate-50">{task.title}</p>

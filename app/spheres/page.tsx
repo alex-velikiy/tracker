@@ -7,6 +7,7 @@ import { Nav } from '@/components/nav'
 import { listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { countActiveTasksBySphere, listTasks } from '@/lib/db/tasks'
 import { requireUser } from '@/lib/supabase/auth'
+import { sphereColorVars } from '@/lib/ui/sphere-colors'
 import { SOFT_SPHERE_LIMIT } from '@/lib/validation/spheres'
 
 export const metadata: Metadata = {
@@ -81,8 +82,8 @@ export default async function SpheresPage() {
                 <div className="flex items-center gap-3">
                   <span
                     aria-hidden
-                    style={{ backgroundColor: sphere.color }}
-                    className="size-3 shrink-0 rounded-full opacity-50"
+                    style={sphereColorVars(sphere.color)}
+                    className="sphere-bg size-3 shrink-0 rounded-full opacity-50"
                   />
                   <span className="text-sm text-slate-500 dark:text-slate-400">
                     {sphere.name}

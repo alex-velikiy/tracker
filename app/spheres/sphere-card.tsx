@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { archiveSphere, moveSphere, updateSphere } from '@/app/spheres/actions'
 import { SphereForm } from '@/app/spheres/sphere-form'
 import type { Sphere } from '@/lib/types/domain'
+import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
 const iconButtonClass =
   'rounded-lg border border-slate-300 px-2 py-1 text-sm text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -31,8 +32,8 @@ export function SphereCard({
         <div className="flex items-center gap-3">
           <span
             aria-hidden
-            style={{ backgroundColor: sphere.color }}
-            className="size-3 shrink-0 rounded-full"
+            style={sphereColorVars(sphere.color)}
+            className="sphere-bg size-3 shrink-0 rounded-full"
           />
           <div>
             <p className="font-medium text-slate-900 dark:text-slate-50">{sphere.name}</p>

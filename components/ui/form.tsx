@@ -3,6 +3,8 @@
 import type { ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 
+import { sphereColorVars } from '@/lib/ui/sphere-colors'
+
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition-colors focus:border-slate-900 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-300'
 
@@ -113,8 +115,8 @@ export function ColorPicker({
           />
           <span
             aria-hidden
-            style={{ backgroundColor: color }}
-            className="block size-7 rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-slate-900 peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500 dark:ring-offset-slate-950 dark:peer-checked:ring-slate-100"
+            style={sphereColorVars(color)}
+            className="sphere-bg block size-7 rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-slate-900 peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500 dark:ring-offset-slate-950 dark:peer-checked:ring-slate-100"
           />
           <span className="sr-only">{color}</span>
         </label>

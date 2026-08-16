@@ -23,3 +23,46 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
 }
+
+/*
+ * Цвет сферы. Элемент задаёт пару --sphere-light / --sphere-dark инлайном
+ * (см. sphereColorVars), а тему выбирает эта таблица — иначе серверный рендер
+ * зависел бы от темы пользователя, которую сервер не знает.
+ *
+ * Тёмные значения не выводятся из светлых осветлением: это отдельные шаги тех
+ * же тонов, подобранные под тёмную поверхность.
+ */
+.sphere-bg {
+  background-color: var(--sphere-light);
+}
+
+.sphere-text {
+  color: var(--sphere-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  .sphere-bg {
+    background-color: var(--sphere-dark);
+  }
+
+  .sphere-text {
+    color: var(--sphere-dark);
+  }
+}
+
+/* Хром графика: сетка и оси на тон тише поверхности, данные громче всего. */
+.viz {
+  --viz-grid: #e2e8f0;
+  --viz-axis: #cbd5e1;
+  --viz-ink: #64748b;
+  --viz-surface: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .viz {
+    --viz-grid: #1e293b;
+    --viz-axis: #334155;
+    --viz-ink: #94a3b8;
+    --viz-surface: #0a0a0a;
+  }
+}

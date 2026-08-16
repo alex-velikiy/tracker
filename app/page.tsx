@@ -16,6 +16,7 @@ import {
 } from '@/lib/scoring/streak'
 import { sphereProgress, xpBySphere } from '@/lib/scoring/xp'
 import { requireUser } from '@/lib/supabase/auth'
+import { sphereColorVars } from '@/lib/ui/sphere-colors'
 import type { Sphere } from '@/lib/types/domain'
 
 /**
@@ -34,8 +35,8 @@ function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) {
         <span className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden
-            style={{ backgroundColor: sphere.color }}
-            className="size-2.5 shrink-0 rounded-full"
+            style={sphereColorVars(sphere.color)}
+            className="sphere-bg size-2.5 shrink-0 rounded-full"
           />
           <span className="truncate font-medium text-slate-900 dark:text-slate-50">
             {sphere.name}
@@ -60,10 +61,10 @@ function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) {
 
       <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
         <div
-          className="h-full rounded-full transition-[width]"
+          className="sphere-bg h-full rounded-full transition-[width]"
           style={{
             width: `${isNegative ? 0 : progress.percent}%`,
-            backgroundColor: sphere.color,
+            ...sphereColorVars(sphere.color),
           }}
         />
       </div>

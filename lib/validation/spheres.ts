@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { SPHERE_COLORS } from '@/lib/ui/sphere-colors'
 import { requiredIntField } from '@/lib/validation/form-fields'
 
 /**
@@ -9,18 +10,7 @@ import { requiredIntField } from '@/lib/validation/form-fields'
  */
 export const SOFT_SPHERE_LIMIT = 5
 
-/** Палитра для выбора цвета сферы. */
-export const SPHERE_COLORS = [
-  '#e11d48',
-  '#f97316',
-  '#eab308',
-  '#22c55e',
-  '#14b8a6',
-  '#3b82f6',
-  '#8b5cf6',
-  '#ec4899',
-  '#64748b',
-] as const
+export { SPHERE_COLORS, SPHERE_PALETTE } from '@/lib/ui/sphere-colors'
 
 export const sphereInputSchema = z.object({
   name: z
@@ -65,7 +55,7 @@ export const sphereReorderSchema = z.object({
 })
 
 export const sphereDefaults = {
-  color: SPHERE_COLORS[5],
+  color: SPHERE_COLORS[0],
   xpPerLevel: 100,
   hpFloor: -50,
 } satisfies Partial<SphereInput>

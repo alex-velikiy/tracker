@@ -6,6 +6,7 @@ const LINKS = [
   { href: '/', label: 'Дашборд' },
   { href: '/spheres', label: 'Сферы' },
   { href: '/tasks', label: 'События' },
+  { href: '/history', label: 'История' },
 ] as const
 
 export function Nav({ current }: { current: string }) {
