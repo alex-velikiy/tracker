@@ -9,6 +9,7 @@ import { getActiveSeason, listEntriesFrom } from '@/lib/db/entries'
 import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
+import { seasonBounds } from '@/lib/scoring/season'
 import {
   currentStreak,
   restDaysLeft,
@@ -173,6 +174,14 @@ export default async function DashboardPage() {
   const todayXp = xpForDate(seasonEntries, today)
   const dayStatuses = statusByTaskAndDate(entries)
 
+  const seasonIsOver = season
+    ? seasonBounds({
+        startDate: season.startDate,
+        lengthDays: season.lengthDays,
+        today,
+      }).isOver
+    : false
+
   const markedCount = dailyTasks.filter((task) => isMarked(statuses.get(task.id))).length
 
   if (activeSpheres.length === 0) {
@@ -204,6 +213,16 @@ export default async function DashboardPage() {
       <Nav current="/" />
 
       <ClosingNotice closing={closing} />
+
+      {seasonIsOver ? (
+        <p className="mt-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          Срок сезона вышел. Отмечаться можно и дальше —{' '}
+          <Link href="/season" className="underline underline-offset-2">
+            подведите итоги
+          </Link>
+          , когда будет настроение.
+        </p>
+      ) : null}
 
       <ul className="mt-6 space-y-3">
         {activeSpheres.map((sphere) => (

@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useState } from 'react'
 
 import {
   Field,
@@ -33,16 +33,19 @@ export function TaskForm({
   onSuccess?: () => void
   onCancel?: () => void
 }) {
-  const [state, formAction] = useActionState(action, idleFormState)
   const [kind, setKind] = useState<TaskKind>(task?.kind ?? 'daily')
   const [title, setTitle] = useState(task?.title ?? '')
 
+  // Сворачивание формы — внутри действия, не в эффекте: setState в эффекте
+  // вызывает каскадный рендер.
+  const [state, formAction] = useActionState(async (prev: FormState, data: FormData) => {
+    const result = await action(prev, data)
+    if (result.status === 'success') onSuccess?.()
+    return result
+  }, idleFormState)
+
   const errors = state.status === 'error' ? state.fieldErrors : undefined
   const uid = task?.id ?? 'new'
-
-  useEffect(() => {
-    if (state.status === 'success') onSuccess?.()
-  }, [state, onSuccess])
 
   return (
     <form action={formAction} className="space-y-4">

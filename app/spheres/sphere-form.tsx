@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect } from 'react'
+import { useActionState } from 'react'
 
 import {
   ColorPicker,
@@ -28,12 +28,15 @@ export function SphereForm({
   onSuccess?: () => void
   onCancel?: () => void
 }) {
-  const [state, formAction] = useActionState(action, idleFormState)
-  const errors = state.status === 'error' ? state.fieldErrors : undefined
+  // Сворачивание формы делается внутри действия, а не в эффекте: setState в
+  // эффекте вызывает каскадный рендер, здесь же он идёт в той же транзакции.
+  const [state, formAction] = useActionState(async (prev: FormState, data: FormData) => {
+    const result = await action(prev, data)
+    if (result.status === 'success') onSuccess?.()
+    return result
+  }, idleFormState)
 
-  useEffect(() => {
-    if (state.status === 'success') onSuccess?.()
-  }, [state, onSuccess])
+  const errors = state.status === 'error' ? state.fieldErrors : undefined
 
   return (
     <form action={formAction} className="space-y-4">

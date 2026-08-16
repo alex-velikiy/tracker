@@ -274,6 +274,10 @@ export type Database = {
         Args: { p_entries: Json; p_last_processed: string }
         Returns: number
       }
+      end_season: {
+        Args: { p_length_days: number; p_name: string; p_start_date: string }
+        Returns: string
+      }
       mark_adhoc: {
         Args: { p_date: string; p_task_id: string }
         Returns: undefined

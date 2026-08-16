@@ -26,21 +26,47 @@ const CONTINUES_STREAK: readonly DayStatus[] = ['full', 'min', 'rest']
  */
 const MAX_LOOKBACK_DAYS = 400
 
-/** Актуальный статус по каждой паре (задача, день). */
-export function statusByTaskAndDate(
-  entries: readonly Entry[],
-): Map<string, DayStatus> {
-  const statuses = new Map<string, DayStatus>()
+export type FinalDayStatus = {
+  taskId: string
+  date: IsoDate
+  status: DayStatus
+}
+
+/**
+ * Финальный статус каждой пары (задача, день).
+ *
+ * Журнал append-only: за один день по одной задаче может лежать несколько
+ * записей. Считать по ним напрямую нельзя — переотметка задвоила бы день и в
+ * серии, и в итогах сезона.
+ */
+export function finalDayStatuses(entries: readonly Entry[]): FinalDayStatus[] {
+  const latest = new Map<string, FinalDayStatus>()
   const ordered = [...entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 
   for (const entry of ordered) {
     if (entry.taskId === null) continue
     if (!DAY_STATUSES.includes(entry.status)) continue
 
-    statuses.set(`${entry.taskId} ${entry.date}`, entry.status as DayStatus)
+    latest.set(`${entry.taskId} ${entry.date}`, {
+      taskId: entry.taskId,
+      date: entry.date,
+      status: entry.status as DayStatus,
+    })
   }
 
-  return statuses
+  return [...latest.values()]
+}
+
+/** Тот же результат, но ключом для быстрого поиска по (задача, день). */
+export function statusByTaskAndDate(
+  entries: readonly Entry[],
+): Map<string, DayStatus> {
+  return new Map(
+    finalDayStatuses(entries).map((item) => [
+      `${item.taskId} ${item.date}`,
+      item.status,
+    ]),
+  )
 }
 
 /**

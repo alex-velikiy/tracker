@@ -7,6 +7,7 @@ const LINKS = [
   { href: '/spheres', label: 'Сферы' },
   { href: '/tasks', label: 'События' },
   { href: '/history', label: 'История' },
+  { href: '/season', label: 'Сезон' },
 ] as const
 
 export function Nav({ current }: { current: string }) {
