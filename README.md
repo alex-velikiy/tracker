@@ -4,7 +4,8 @@
 доменная модель описаны в [CLAUDE.md](./CLAUDE.md) — он источник правды,
 этот файл только про запуск.
 
-Текущее состояние: **этап 1** — схема БД, RLS и вход по magic link.
+Текущее состояние: **этап 2** — схема БД, RLS, вход по magic link, настройка
+сфер и событий. Отметок и подсчёта XP ещё нет.
 
 ## Стек
 
@@ -93,15 +94,22 @@ npm run db:types     # перегенерировать типы БД
 ```
 app/
   page.tsx              дашборд (защищён)
+  spheres/              CRUD сфер: карточки, порядок, архив
+  tasks/                CRUD событий, сгруппированных по сферам
   login/                форма входа + Server Action signIn
   auth/confirm/         приземление magic link (code / token_hash)
   auth/actions.ts       signOut
+components/
+  nav.tsx               навигация между экранами
+  ui/form.tsx           примитивы форм
 proxy.ts                защита маршрутов и обновление сессии
                         (в Next 16 это бывший middleware.ts)
 lib/
   supabase/             клиенты: server / client / session, типы БД
-  db/mappers.ts         единственный слой snake_case ↔ camelCase
-  types/domain.ts       доменные типы и Zod-схемы
+  db/                   чтение данных + слой snake_case ↔ camelCase
+  dates/                арифметика дней с явной таймзоной
+  validation/           Zod-схемы форм, общие для Server Actions и UI
+  types/domain.ts       доменные типы
 supabase/migrations/    схема, RLS, bootstrap пользователя
 ```
 

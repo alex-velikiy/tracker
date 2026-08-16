@@ -1,83 +1,82 @@
-import { redirect } from 'next/navigation'
+import Link from 'next/link'
 
-import { signOut } from '@/app/auth/actions'
-import { createClient } from '@/lib/supabase/server'
+import { Nav } from '@/components/nav'
+import { listSpheres, splitByArchived } from '@/lib/db/spheres'
+import { countActiveTasksBySphere, listTasks } from '@/lib/db/tasks'
+import { requireUser } from '@/lib/supabase/auth'
 
 export default async function DashboardPage() {
-  const supabase = await createClient()
+  await requireUser()
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [spheres, tasks] = await Promise.all([listSpheres(), listTasks()])
+  const { active } = splitByArchived(spheres)
+  const taskCounts = countActiveTasksBySphere(tasks)
 
-  // proxy.ts уже отсекает неавторизованных; здесь это вторая линия — страница
-  // не должна зависеть от того, попала ли она под matcher.
-  if (!user) redirect('/login')
-
-  // Обе строки создаёт триггер on_auth_user_created при регистрации.
-  // Читаются они под RLS, то есть заодно это проверка, что политики пускают
-  // пользователя к своим данным.
-  const [{ data: settings }, { data: season }] = await Promise.all([
-    supabase
-      .from('user_settings')
-      .select('timezone, day_cutoff_hour, last_processed_date')
-      .single(),
-    supabase
-      .from('seasons')
-      .select('name, start_date, length_days')
-      .is('ended_at', null)
-      .single(),
-  ])
+  const dailyCount = tasks.filter(
+    (task) => task.archivedAt === null && task.kind === 'daily',
+  ).length
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-12">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">
-            Tracker
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {user.email}
+    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+      <Nav current="/" />
+
+      <h1 className="mt-8 text-2xl font-semibold text-slate-900 dark:text-slate-50">
+        Дашборд
+      </h1>
+
+      {active.length === 0 ? (
+        <div className="mt-6 rounded-xl border border-slate-200 px-4 py-8 text-center dark:border-slate-800">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Система пустая — её нужно настроить под себя.
+          </p>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Начните со{' '}
+            <Link href="/spheres" className="underline underline-offset-2">
+              сфер
+            </Link>
+            , потом заведите{' '}
+            <Link href="/tasks" className="underline underline-offset-2">
+              события
+            </Link>
+            .
           </p>
         </div>
+      ) : (
+        <ul className="mt-6 space-y-3">
+          {active.map((sphere) => (
+            <li
+              key={sphere.id}
+              className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  style={{ backgroundColor: sphere.color }}
+                  className="size-3 shrink-0 rounded-full"
+                />
+                <div>
+                  <p className="font-medium text-slate-900 dark:text-slate-50">
+                    {sphere.name}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {sphere.xpPerLevel} XP на уровень · пол {sphere.hpFloor}
+                  </p>
+                </div>
+              </div>
 
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            Выйти
-          </button>
-        </form>
-      </header>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                событий: {taskCounts.get(sphere.id) ?? 0}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <section className="mt-10 space-y-4">
-        <div className="rounded-xl border border-slate-200 p-5 dark:border-slate-800">
-          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-            Сезон
-          </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            {season
-              ? `${season.name} · с ${season.start_date} · ${season.length_days} дней`
-              : 'Активного сезона нет'}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 p-5 dark:border-slate-800">
-          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-            Настройки
-          </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            {settings
-              ? `${settings.timezone} · день начинается в ${settings.day_cutoff_hour}:00 · закрыто по ${settings.last_processed_date ?? '—'}`
-              : 'Настройки не найдены'}
-          </p>
-        </div>
-      </section>
-
-      <p className="mt-10 text-sm text-slate-500 dark:text-slate-400">
-        Этап 1 завершён: схема, RLS и вход. Сферы, задачи и чек-лист появятся на
-        этапах 2–3.
+      <p className="mt-8 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+        Этап 2: настройка сфер и событий. Отметки, XP и уровни появятся на этапе 3
+        — тогда здесь будет чек-лист
+        {dailyCount > 0 ? ` из ваших ${dailyCount} ежедневных событий` : ''}, а не
+        этот список.
       </p>
     </main>
   )
