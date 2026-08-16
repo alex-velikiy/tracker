@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { adhocCountByTask, dayStatusByTask, xpForDate } from '@/lib/scoring/day'
+import {
+  adhocCountByTask,
+  dayStatusByTask,
+  isMarked,
+  xpForDate,
+} from '@/lib/scoring/day'
 import type { Entry, EntryStatus } from '@/lib/types/domain'
 
 const TODAY = '2026-08-16'
@@ -107,6 +112,54 @@ describe('dayStatusByTask', () => {
 
     const shuffled = [second, first, compensation]
     expect(dayStatusByTask(shuffled, TODAY).get(TASK)).toBe('min')
+  })
+})
+
+describe('снятие отметки', () => {
+  it('возвращает день в неотмеченное состояние и обнуляет XP', () => {
+    const entries = [
+      entry({ status: 'full', xpDelta: 15 }),
+      entry({ status: 'cleared', xpDelta: -15 }),
+    ]
+
+    expect(dayStatusByTask(entries, TODAY).get(TASK)).toBe('cleared')
+    expect(isMarked(dayStatusByTask(entries, TODAY).get(TASK))).toBe(false)
+    expect(xpForDate(entries, TODAY)).toBe(0)
+  })
+
+  it('после снятия можно отметить заново', () => {
+    const entries = [
+      entry({ status: 'full', xpDelta: 15 }),
+      entry({ status: 'cleared', xpDelta: -15 }),
+      entry({ status: 'min', xpDelta: 5 }),
+    ]
+
+    expect(dayStatusByTask(entries, TODAY).get(TASK)).toBe('min')
+    expect(xpForDate(entries, TODAY)).toBe(5)
+  })
+
+  it('снятие после переотметки обнуляет весь день, а не последнюю запись', () => {
+    const entries = [
+      entry({ status: 'full', xpDelta: 15 }),
+      entry({ status: 'adjustment', xpDelta: -15 }),
+      entry({ status: 'min', xpDelta: 5 }),
+      // clear_daily компенсирует сумму по дню, а она здесь равна 5
+      entry({ status: 'cleared', xpDelta: -5 }),
+    ]
+
+    expect(xpForDate(entries, TODAY)).toBe(0)
+    expect(isMarked(dayStatusByTask(entries, TODAY).get(TASK))).toBe(false)
+  })
+})
+
+describe('isMarked', () => {
+  it('считает выполненными только full и min', () => {
+    expect(isMarked('full')).toBe(true)
+    expect(isMarked('min')).toBe(true)
+    expect(isMarked('missed')).toBe(false)
+    expect(isMarked('rest')).toBe(false)
+    expect(isMarked('cleared')).toBe(false)
+    expect(isMarked(undefined)).toBe(false)
   })
 })
 

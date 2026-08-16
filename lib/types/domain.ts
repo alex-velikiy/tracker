@@ -19,6 +19,8 @@ export const entryStatusSchema = z.enum([
   'rest',
   'adhoc',
   'adjustment',
+  // 'cleared' — отметку сняли: день снова не отмечен, начисленное обнулено
+  'cleared',
 ])
 export type EntryStatus = z.infer<typeof entryStatusSchema>
 

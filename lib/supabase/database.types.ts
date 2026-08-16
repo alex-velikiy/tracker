@@ -266,6 +266,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      clear_daily: {
+        Args: { p_date: string; p_task_id: string }
+        Returns: undefined
+      }
       mark_adhoc: {
         Args: { p_date: string; p_task_id: string }
         Returns: undefined
@@ -280,7 +284,14 @@ export type Database = {
       }
     }
     Enums: {
-      entry_status: "full" | "min" | "missed" | "rest" | "adhoc" | "adjustment"
+      entry_status:
+        | "full"
+        | "min"
+        | "missed"
+        | "rest"
+        | "adhoc"
+        | "adjustment"
+        | "cleared"
       task_kind: "daily" | "adhoc"
     }
     CompositeTypes: {
@@ -412,7 +423,15 @@ export const Constants = {
   },
   public: {
     Enums: {
-      entry_status: ["full", "min", "missed", "rest", "adhoc", "adjustment"],
+      entry_status: [
+        "full",
+        "min",
+        "missed",
+        "rest",
+        "adhoc",
+        "adjustment",
+        "cleared",
+      ],
       task_kind: ["daily", "adhoc"],
     },
   },

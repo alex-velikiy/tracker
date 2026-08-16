@@ -14,7 +14,7 @@ const markDailySchema = z.object({
   status: z.enum(['full', 'min']),
 })
 
-const markAdhocSchema = z.object({
+const taskRefSchema = z.object({
   taskId: z.uuid(),
 })
 
@@ -55,11 +55,36 @@ export async function markDaily(
   return { status: 'success' }
 }
 
+/**
+ * Снятие отметки. Одна запись со статусом 'cleared' одновременно обнуляет
+ * начисленное за день и возвращает день в неотмеченное состояние.
+ */
+export async function clearDaily(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = taskRefSchema.safeParse({ taskId: formData.get('taskId') })
+  if (!parsed.success) return validationFailed(parsed.error)
+
+  await requireUser()
+  const supabase = await createClient()
+
+  const { error } = await supabase.rpc('clear_daily', {
+    p_task_id: parsed.data.taskId,
+    p_date: await today(),
+  })
+
+  if (error) return { status: 'error', message: error.message }
+
+  revalidatePath('/')
+  return { status: 'success' }
+}
+
 export async function markAdhoc(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const parsed = markAdhocSchema.safeParse({ taskId: formData.get('taskId') })
+  const parsed = taskRefSchema.safeParse({ taskId: formData.get('taskId') })
   if (!parsed.success) return validationFailed(parsed.error)
 
   await requireUser()

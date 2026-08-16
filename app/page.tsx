@@ -7,7 +7,7 @@ import { currentDate } from '@/lib/dates/day'
 import { getActiveSeason, listSeasonEntries } from '@/lib/db/entries'
 import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
-import { adhocCountByTask, dayStatusByTask, xpForDate } from '@/lib/scoring/day'
+import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
 import { sphereProgress, xpBySphere } from '@/lib/scoring/xp'
 import { requireUser } from '@/lib/supabase/auth'
 import type { Sphere } from '@/lib/types/domain'
@@ -99,10 +99,7 @@ export default async function DashboardPage() {
   const adhocCounts = adhocCountByTask(entries, today)
   const todayXp = xpForDate(entries, today)
 
-  const markedCount = dailyTasks.filter((task) => {
-    const status = statuses.get(task.id)
-    return status === 'full' || status === 'min'
-  }).length
+  const markedCount = dailyTasks.filter((task) => isMarked(statuses.get(task.id))).length
 
   if (activeSpheres.length === 0) {
     return (
