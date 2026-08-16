@@ -270,6 +270,10 @@ export type Database = {
         Args: { p_date: string; p_task_id: string }
         Returns: undefined
       }
+      close_days: {
+        Args: { p_entries: Json; p_last_processed: string }
+        Returns: number
+      }
       mark_adhoc: {
         Args: { p_date: string; p_task_id: string }
         Returns: undefined

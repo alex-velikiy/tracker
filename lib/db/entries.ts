@@ -34,3 +34,22 @@ export async function listSeasonEntries(seasonId: string): Promise<Entry[]> {
 
   return data.map(toEntry)
 }
+
+/**
+ * Записи начиная с даты — для закрытия дня.
+ *
+ * Берём не весь сезон: закрытию нужен только необработанный хвост плюс начало
+ * его первой недели, чтобы правильно посчитать израсходованные rest-дни.
+ * Фильтр по сезону здесь не нужен — важна дата, а не принадлежность сезону.
+ */
+export async function listEntriesFrom(fromDate: string): Promise<Entry[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('entries')
+    .select('*')
+    .gte('date', fromDate)
+
+  if (error) throw new Error(`Не удалось загрузить журнал: ${error.message}`)
+
+  return data.map(toEntry)
+}

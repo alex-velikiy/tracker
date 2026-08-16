@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { addDaysToDate, currentDate } from '@/lib/dates/day'
+import { addDaysToDate, currentDate, startOfIsoWeek } from '@/lib/dates/day'
 
 const ALMATY = 'Asia/Almaty' // UTC+5, без перехода на летнее время
 const CUTOFF = 4
@@ -98,5 +98,28 @@ describe('addDaysToDate', () => {
     // 29 марта 2026 — переход на летнее время в Европе
     expect(addDaysToDate('2026-03-28', 1)).toBe('2026-03-29')
     expect(addDaysToDate('2026-03-29', 1)).toBe('2026-03-30')
+  })
+})
+
+describe('startOfIsoWeek', () => {
+  it('от понедельника даёт сам понедельник', () => {
+    // 10 августа 2026 — понедельник
+    expect(startOfIsoWeek('2026-08-10')).toBe('2026-08-10')
+  })
+
+  it('от воскресенья даёт понедельник той же недели, а не следующей', () => {
+    // 16 августа 2026 — воскресенье; неделя началась 10-го
+    expect(startOfIsoWeek('2026-08-16')).toBe('2026-08-10')
+  })
+
+  it('от середины недели даёт её понедельник', () => {
+    expect(startOfIsoWeek('2026-08-13')).toBe('2026-08-10')
+  })
+
+  it('переходит через границу месяца и года', () => {
+    // 1 февраля 2026 — воскресенье
+    expect(startOfIsoWeek('2026-02-01')).toBe('2026-01-26')
+    // 1 января 2027 — пятница
+    expect(startOfIsoWeek('2027-01-01')).toBe('2026-12-28')
   })
 })

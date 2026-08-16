@@ -4,6 +4,7 @@ import { AdhocButton } from '@/app/adhoc-button'
 import { ChecklistRow } from '@/app/checklist-row'
 import { Nav } from '@/components/nav'
 import { currentDate } from '@/lib/dates/day'
+import { closeDaysIfNeeded, type ClosingResult } from '@/lib/db/day-closing'
 import { getActiveSeason, listSeasonEntries } from '@/lib/db/entries'
 import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
@@ -66,6 +67,51 @@ function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) {
   )
 }
 
+/**
+ * Что произошло при закрытии дня.
+ *
+ * Три пропущенных дня — это три отдельные записи, а не один общий минус, и
+ * пользователь должен видеть, из чего сложилась цифра. Тон намеренно ровный:
+ * система обязана пережить плохую неделю, а не добить за неё.
+ */
+function ClosingNotice({ closing }: { closing: ClosingResult | null }) {
+  if (closing === null) return null
+
+  if (!closing.ok) {
+    return (
+      <p className="mt-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+        Не удалось закрыть пропущенные дни: {closing.message}. Отмечаться можно —
+        штрафы начислятся при следующей загрузке.
+      </p>
+    )
+  }
+
+  if (closing.daysClosed === 0 || closing.inserted === 0) return null
+
+  const partial = closing.inserted !== closing.missedCount + closing.restCount
+
+  return (
+    <div className="mt-6 rounded-lg bg-slate-50 px-4 py-3 text-sm dark:bg-slate-900">
+      <p className="text-slate-700 dark:text-slate-200">
+        Пока вас не было, закрыто дней: {closing.daysClosed}.
+      </p>
+
+      {partial ? (
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          Часть дней уже закрыло другое устройство — повторно ничего не начислено.
+        </p>
+      ) : (
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          Пропусков: {closing.missedCount}
+          {closing.xpLost !== 0 ? ` на ${closing.xpLost} XP` : ''}
+          {closing.restCount > 0 ? ` · rest-дней: ${closing.restCount}` : ''}. Это
+          уже позади — сегодня считается с чистого листа.
+        </p>
+      )}
+    </div>
+  )
+}
+
 export default async function DashboardPage() {
   await requireUser()
 
@@ -76,10 +122,17 @@ export default async function DashboardPage() {
     getUserSettings(),
   ])
 
+  const now = new Date()
+
+  // Закрытие дня — до чтения журнала, чтобы штрафы попали в то, что покажем.
+  // Крона в полночь нет: пропущенные дни начисляются здесь, при загрузке.
+  const closing: ClosingResult | null =
+    season && settings ? await closeDaysIfNeeded({ now, settings, tasks }) : null
+
   const entries = season ? await listSeasonEntries(season.id) : []
 
   const today = currentDate(
-    new Date(),
+    now,
     settings?.timezone ?? 'UTC',
     settings?.dayCutoffHour ?? 4,
   )
@@ -128,6 +181,8 @@ export default async function DashboardPage() {
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-8">
       <Nav current="/" />
+
+      <ClosingNotice closing={closing} />
 
       <ul className="mt-6 space-y-3">
         {activeSpheres.map((sphere) => (

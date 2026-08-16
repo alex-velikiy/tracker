@@ -25,6 +25,35 @@ export function addDaysToDate(date: IsoDate, days: number): IsoDate {
 }
 
 /**
+ * Понедельник недели, в которую попадает дата.
+ *
+ * Нужен для счётчика rest-дней: лимит недельный и сбрасывается в понедельник.
+ * День недели читается в UTC, потому что дата заякорена на полночь UTC —
+ * date-fns startOfWeek смотрел бы на локальную зону процесса и в зонах западнее
+ * UTC уехал бы на день назад.
+ */
+export function startOfIsoWeek(date: IsoDate): IsoDate {
+  const [year, month, day] = date.split('-').map(Number)
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  // getUTCDay: 0 — воскресенье. Приводим к «сколько дней прошло с понедельника».
+  const sinceMonday = (weekday + 6) % 7
+
+  return addDaysToDate(date, -sinceMonday)
+}
+
+/**
+ * Даты в формате 'YYYY-MM-DD' сравниваются как строки: лексикографический
+ * порядок здесь совпадает с хронологическим.
+ */
+export function isBefore(a: IsoDate, b: IsoDate): boolean {
+  return a < b
+}
+
+export function maxDate(a: IsoDate, b: IsoDate): IsoDate {
+  return a > b ? a : b
+}
+
+/**
  * К какому дню относится момент `now` для пользователя.
  *
  * `dayCutoffHour` сдвигает границу суток: при значении 4 действие в 01:30
