@@ -47,8 +47,12 @@ npm run db:types     # перегенерировать lib/supabase/database.ty
 
 | Поле | Значение |
 |---|---|
-| Site URL | `http://localhost:3000` |
-| Redirect URLs | `http://localhost:3000/**` |
+| Site URL | адрес прода, например `https://tracker-av-1f35.vercel.app` |
+| Redirect URLs | `http://localhost:3000/**` и `https://<прод>/**` |
+
+Site URL подставляется в письмо как `{{ .SiteURL }}`, поэтому там должен стоять
+прод: иначе ссылка из письма будет уводить на localhost с телефона. Локальный
+адрес достаточно держать в списке Redirect URLs.
 
 Шаблон письма менять **не нужно** — приложение работает с дефолтным.
 
@@ -77,6 +81,24 @@ npm run db:types     # перегенерировать lib/supabase/database.ty
 ```bash
 npm run dev
 ```
+
+## Деплой
+
+Vercel, проект `av-1f35/tracker`. Прод: https://tracker-av-1f35.vercel.app
+
+```bash
+npx vercel deploy --prod   # выкатить текущее состояние рабочей копии
+npx vercel env ls          # проверить переменные окружения
+```
+
+Переменные `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` заведены
+для production, preview и development.
+
+**SSO-защита Vercel отключена намеренно.** Новый проект включает её по
+умолчанию, и тогда весь сайт, включая манифест и иконки, отдаёт редирект на
+вход в аккаунт Vercel — приложение не устанавливается на телефон, а ссылка из
+письма не открывается. Вернуть при необходимости:
+`npx vercel project protection enable tracker --sso`.
 
 ## Команды
 
