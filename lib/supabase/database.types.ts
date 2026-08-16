@@ -266,7 +266,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      mark_adhoc: {
+        Args: { p_date: string; p_task_id: string }
+        Returns: undefined
+      }
+      mark_daily: {
+        Args: {
+          p_date: string
+          p_status: Database["public"]["Enums"]["entry_status"]
+          p_task_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       entry_status: "full" | "min" | "missed" | "rest" | "adhoc" | "adjustment"

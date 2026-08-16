@@ -1,31 +1,114 @@
 import Link from 'next/link'
 
+import { AdhocButton } from '@/app/adhoc-button'
+import { ChecklistRow } from '@/app/checklist-row'
 import { Nav } from '@/components/nav'
-import { listSpheres, splitByArchived } from '@/lib/db/spheres'
-import { countActiveTasksBySphere, listTasks } from '@/lib/db/tasks'
+import { currentDate } from '@/lib/dates/day'
+import { getActiveSeason, listSeasonEntries } from '@/lib/db/entries'
+import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
+import { listTasks } from '@/lib/db/tasks'
+import { adhocCountByTask, dayStatusByTask, xpForDate } from '@/lib/scoring/day'
+import { sphereProgress, xpBySphere } from '@/lib/scoring/xp'
 import { requireUser } from '@/lib/supabase/auth'
+import type { Sphere } from '@/lib/types/domain'
+
+function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) {
+  const progress = sphereProgress(rawXp, sphere.xpPerLevel, sphere.hpFloor)
+  const isNegative = progress.displayXp < 0
+
+  return (
+    <li className="space-y-1.5">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="flex min-w-0 items-center gap-2">
+          <span
+            aria-hidden
+            style={{ backgroundColor: sphere.color }}
+            className="size-2.5 shrink-0 rounded-full"
+          />
+          <span className="truncate font-medium text-slate-900 dark:text-slate-50">
+            {sphere.name}
+          </span>
+          <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+            ур. {progress.level}
+          </span>
+        </span>
+
+        <span
+          className={`shrink-0 text-xs tabular-nums ${
+            isNegative
+              ? 'text-rose-600 dark:text-rose-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          {isNegative
+            ? `${progress.displayXp} XP`
+            : `${progress.intoLevel} / ${progress.levelSize} XP`}
+        </span>
+      </div>
+
+      <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+        <div
+          className="h-full rounded-full transition-[width]"
+          style={{
+            width: `${isNegative ? 0 : progress.percent}%`,
+            backgroundColor: sphere.color,
+          }}
+        />
+      </div>
+
+      {progress.isAtFloor ? (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Достигнут пол — ниже не опустится. Одной хорошей недели хватит, чтобы
+          выбраться.
+        </p>
+      ) : null}
+    </li>
+  )
+}
 
 export default async function DashboardPage() {
   await requireUser()
 
-  const [spheres, tasks] = await Promise.all([listSpheres(), listTasks()])
-  const { active } = splitByArchived(spheres)
-  const taskCounts = countActiveTasksBySphere(tasks)
+  const [spheres, tasks, season, settings] = await Promise.all([
+    listSpheres(),
+    listTasks(),
+    getActiveSeason(),
+    getUserSettings(),
+  ])
 
-  const dailyCount = tasks.filter(
-    (task) => task.archivedAt === null && task.kind === 'daily',
-  ).length
+  const entries = season ? await listSeasonEntries(season.id) : []
 
-  return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
-      <Nav current="/" />
+  const today = currentDate(
+    new Date(),
+    settings?.timezone ?? 'UTC',
+    settings?.dayCutoffHour ?? 4,
+  )
 
-      <h1 className="mt-8 text-2xl font-semibold text-slate-900 dark:text-slate-50">
-        Дашборд
-      </h1>
+  const { active: activeSpheres } = splitByArchived(spheres)
+  const sphereById = new Map(activeSpheres.map((sphere) => [sphere.id, sphere]))
+  const activeSphereIds = new Set(sphereById.keys())
 
-      {active.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-slate-200 px-4 py-8 text-center dark:border-slate-800">
+  const activeTasks = tasks.filter(
+    (task) => task.archivedAt === null && activeSphereIds.has(task.sphereId),
+  )
+  const dailyTasks = activeTasks.filter((task) => task.kind === 'daily')
+  const adhocTasks = activeTasks.filter((task) => task.kind === 'adhoc')
+
+  const totals = xpBySphere(entries)
+  const statuses = dayStatusByTask(entries, today)
+  const adhocCounts = adhocCountByTask(entries, today)
+  const todayXp = xpForDate(entries, today)
+
+  const markedCount = dailyTasks.filter((task) => {
+    const status = statuses.get(task.id)
+    return status === 'full' || status === 'min'
+  }).length
+
+  if (activeSpheres.length === 0) {
+    return (
+      <main className="mx-auto w-full max-w-2xl px-6 py-8">
+        <Nav current="/" />
+        <div className="mt-8 rounded-xl border border-slate-200 px-4 py-10 text-center dark:border-slate-800">
           <p className="text-sm text-slate-600 dark:text-slate-300">
             Система пустая — её нужно настроить под себя.
           </p>
@@ -41,43 +124,86 @@ export default async function DashboardPage() {
             .
           </p>
         </div>
-      ) : (
-        <ul className="mt-6 space-y-3">
-          {active.map((sphere) => (
-            <li
-              key={sphere.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800"
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  style={{ backgroundColor: sphere.color }}
-                  className="size-3 shrink-0 rounded-full"
-                />
-                <div>
-                  <p className="font-medium text-slate-900 dark:text-slate-50">
-                    {sphere.name}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {sphere.xpPerLevel} XP на уровень · пол {sphere.hpFloor}
-                  </p>
-                </div>
-              </div>
+      </main>
+    )
+  }
 
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                событий: {taskCounts.get(sphere.id) ?? 0}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+  return (
+    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+      <Nav current="/" />
 
-      <p className="mt-8 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400">
-        Этап 2: настройка сфер и событий. Отметки, XP и уровни появятся на этапе 3
-        — тогда здесь будет чек-лист
-        {dailyCount > 0 ? ` из ваших ${dailyCount} ежедневных событий` : ''}, а не
-        этот список.
-      </p>
+      <ul className="mt-6 space-y-3">
+        {activeSpheres.map((sphere) => (
+          <SphereBar
+            key={sphere.id}
+            sphere={sphere}
+            rawXp={totals.get(sphere.id) ?? 0}
+          />
+        ))}
+      </ul>
+
+      <section className="mt-8">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+            Сегодня
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {dailyTasks.length > 0 ? `${markedCount} из ${dailyTasks.length} · ` : ''}
+            {todayXp > 0 ? '+' : ''}
+            {todayXp} XP
+          </p>
+        </div>
+
+        {dailyTasks.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            Ежедневных событий пока нет —{' '}
+            <Link href="/tasks" className="underline underline-offset-2">
+              добавьте первое
+            </Link>
+            .
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {dailyTasks.map((task) => (
+              <ChecklistRow
+                key={task.id}
+                task={task}
+                sphere={sphereById.get(task.sphereId)}
+                status={statuses.get(task.id)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {adhocTasks.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+            Разовое
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Отмечается вручную, когда случилось.
+          </p>
+
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {adhocTasks.map((task) => (
+              <AdhocButton
+                key={task.id}
+                task={task}
+                sphere={sphereById.get(task.sphereId)}
+                usedToday={adhocCounts.get(task.id) ?? 0}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {!season ? (
+        <p className="mt-8 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          Нет активного сезона — отметки не сохранятся. Сезон создаётся при
+          регистрации; если он пропал, это баг.
+        </p>
+      ) : null}
     </main>
   )
 }
