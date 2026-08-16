@@ -3,15 +3,26 @@ import Link from 'next/link'
 import { AdhocButton } from '@/app/adhoc-button'
 import { ChecklistRow } from '@/app/checklist-row'
 import { Nav } from '@/components/nav'
-import { currentDate } from '@/lib/dates/day'
+import { addDaysToDate, currentDate } from '@/lib/dates/day'
 import { closeDaysIfNeeded, type ClosingResult } from '@/lib/db/day-closing'
-import { getActiveSeason, listSeasonEntries } from '@/lib/db/entries'
+import { getActiveSeason, listEntriesFrom } from '@/lib/db/entries'
 import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
+import {
+  currentStreak,
+  restDaysLeft,
+  statusByTaskAndDate,
+} from '@/lib/scoring/streak'
 import { sphereProgress, xpBySphere } from '@/lib/scoring/xp'
 import { requireUser } from '@/lib/supabase/auth'
 import type { Sphere } from '@/lib/types/domain'
+
+/**
+ * Насколько глубоко грузим журнал для серий. Сезон обычно короче, но серия —
+ * это про поведение, а не про счёт, и на границе сезона она не обрывается.
+ */
+const STREAK_WINDOW_DAYS = 200
 
 function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) {
   const progress = sphereProgress(rawXp, sphere.xpPerLevel, sphere.hpFloor)
@@ -129,13 +140,20 @@ export default async function DashboardPage() {
   const closing: ClosingResult | null =
     season && settings ? await closeDaysIfNeeded({ now, settings, tasks }) : null
 
-  const entries = season ? await listSeasonEntries(season.id) : []
-
   const today = currentDate(
     now,
     settings?.timezone ?? 'UTC',
     settings?.dayCutoffHour ?? 4,
   )
+
+  // Окно шире сезона: XP считается по активному сезону, а серия — поведение,
+  // а не счёт, и обрываться на границе сезона она не должна.
+  const streakWindowStart = addDaysToDate(today, -STREAK_WINDOW_DAYS)
+  const windowStart =
+    season && season.startDate < streakWindowStart ? season.startDate : streakWindowStart
+
+  const entries = season ? await listEntriesFrom(windowStart) : []
+  const seasonEntries = entries.filter((entry) => entry.seasonId === season?.id)
 
   const { active: activeSpheres } = splitByArchived(spheres)
   const sphereById = new Map(activeSpheres.map((sphere) => [sphere.id, sphere]))
@@ -147,10 +165,12 @@ export default async function DashboardPage() {
   const dailyTasks = activeTasks.filter((task) => task.kind === 'daily')
   const adhocTasks = activeTasks.filter((task) => task.kind === 'adhoc')
 
-  const totals = xpBySphere(entries)
+  // XP — только по активному сезону; состояние дня и серии — по всему окну.
+  const totals = xpBySphere(seasonEntries)
   const statuses = dayStatusByTask(entries, today)
   const adhocCounts = adhocCountByTask(entries, today)
-  const todayXp = xpForDate(entries, today)
+  const todayXp = xpForDate(seasonEntries, today)
+  const dayStatuses = statusByTaskAndDate(entries)
 
   const markedCount = dailyTasks.filter((task) => isMarked(statuses.get(task.id))).length
 
@@ -222,6 +242,18 @@ export default async function DashboardPage() {
                 task={task}
                 sphere={sphereById.get(task.sphereId)}
                 status={statuses.get(task.id)}
+                streak={currentStreak({
+                  statuses: dayStatuses,
+                  taskId: task.id,
+                  today,
+                  createdDate: task.createdDate,
+                })}
+                rest={restDaysLeft({
+                  entries,
+                  taskId: task.id,
+                  restDaysPerWeek: task.restDaysPerWeek,
+                  today,
+                })}
               />
             ))}
           </ul>

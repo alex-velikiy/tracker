@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom'
 
 import { clearDaily, markDaily } from '@/app/actions'
 import { idleFormState } from '@/lib/actions/state'
+import { pluralize } from '@/lib/format/plural'
 import { isMarked, type DayStatus } from '@/lib/scoring/day'
 import type { Sphere, Task } from '@/lib/types/domain'
 
@@ -62,10 +63,14 @@ export function ChecklistRow({
   task,
   sphere,
   status,
+  streak,
+  rest,
 }: {
   task: Task
   sphere: Sphere | undefined
   status: DayStatus | undefined
+  streak: number
+  rest: { limit: number; used: number; left: number }
 }) {
   const [state, formAction] = useActionState(markDaily, idleFormState)
   const [clearState, clearAction] = useActionState(clearDaily, idleFormState)
@@ -93,6 +98,30 @@ export function ChecklistRow({
             {sphere?.name}
             {task.notes ? ` · ${task.notes}` : ''}
           </p>
+
+          {streak > 0 || rest.limit > 0 ? (
+            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              {streak > 0 ? (
+                <span className="text-slate-600 dark:text-slate-300">
+                  {pluralize(streak, 'день', 'дня', 'дней')} подряд
+                </span>
+              ) : null}
+
+              {rest.limit > 0 ? (
+                <span
+                  className={
+                    rest.left === 0
+                      ? 'text-slate-400 dark:text-slate-500'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }
+                >
+                  {rest.left === 0
+                    ? `rest-дни на неделе кончились (${rest.used} из ${rest.limit})`
+                    : `rest: осталось ${rest.left} из ${rest.limit}`}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
         </div>
 
         {isMissed ? (
