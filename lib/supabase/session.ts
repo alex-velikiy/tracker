@@ -4,8 +4,13 @@ import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/lib/supabase/database.types'
 import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
 
-/** Пути, доступные без сессии. */
-const PUBLIC_PATHS = ['/login', '/auth']
+/**
+ * Пути, доступные без сессии.
+ *
+ * /offline обязан быть здесь: service worker кладёт его в кэш при установке,
+ * то есть запрашивает ещё до того, как пользователь войдёт.
+ */
+const PUBLIC_PATHS = ['/login', '/auth', '/offline']
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
