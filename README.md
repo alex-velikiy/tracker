@@ -85,7 +85,13 @@ npm run dev
 ## Деплой
 
 Репозиторий: https://github.com/alex-velikiy/tracker (ветка `main`).
-Vercel, проект `av-1f35/tracker`. Прод: https://tracker-av-1f35.vercel.app
+Vercel, проект `av-1f35/tracker`.
+
+Прод — **https://tracker-av-1f35.vercel.app**. Это алиас: он всегда указывает на
+последнюю выкатку. Адреса вида `tracker-<hash>-av-1f35.vercel.app`, которые
+печатает `vercel deploy`, привязаны к конкретной сборке навсегда и живут даже
+после исправления багов. Открывать их и класть в закладки нельзя: сломанная
+сборка так и будет падать, сколько её ни чини.
 
 ```bash
 npx vercel deploy --prod   # выкатить текущее состояние рабочей копии

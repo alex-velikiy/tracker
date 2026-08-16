@@ -268,7 +268,7 @@ cursor = last + 1 день
 | Исходники — **источник правды** | `D:\Tracker`, ветка `main` |
 | Репозиторий | https://github.com/alex-velikiy/tracker |
 | Приложение | Vercel, проект `av-1f35/tracker` |
-| Прод | https://tracker-av-1f35.vercel.app |
+| Прод | https://tracker-av-1f35.vercel.app — **алиас**, не адрес деплоя |
 | БД и Auth | Supabase, ref `qyivtzjcdqsxnbrndoxt` |
 
 На Vercel лежит собранный снимок, а не репозиторий: править там нечего и
@@ -282,6 +282,11 @@ cursor = last + 1 день
    `npm run db:push` и `npm run db:types`.
 4. `git commit && git push`.
 5. `npx vercel deploy --prod`.
+
+`vercel deploy` печатает адрес конкретной сборки вида
+`tracker-<hash>-av-1f35.vercel.app`. Он неизменяем и остаётся живым навсегда —
+проверять и давать пользователю нужно алиас, иначе сломанная сборка будет
+воспроизводить старый баг после любых исправлений.
 
 Шаг 5 нужен, пока Vercel не связан с GitHub. После связывания
 (**Project → Settings → Git**, только через дашборд) деплой идёт по push в
