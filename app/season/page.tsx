@@ -8,6 +8,7 @@ import { getUserSettings, listSpheres } from '@/lib/db/spheres'
 import { pluralize } from '@/lib/format/plural'
 import { formatDelta } from '@/lib/format/status'
 import {
+  allTimeTotals,
   seasonBounds,
   summarizeSeason,
   type SeasonSummary,
@@ -123,18 +124,45 @@ export default async function SeasonPage() {
     name: sphere.name,
     color: sphere.color,
     xpPerLevel: sphere.xpPerLevel,
+    levelGrowthPercent: sphere.levelGrowthPercent,
     hpFloor: sphere.hpFloor,
   }))
 
-  function summaryFor(season: Season): SeasonSummary {
-    const seasonEntries = entriesBySeason.get(season.id) ?? []
-    const touched = new Set(seasonEntries.map((entry) => entry.sphereId))
+  // Считаем по одному разу на сезон: сводка нужна и карточке, и таблице
+  // за всё время.
+  const summaryBySeason = new Map<string, SeasonSummary>(
+    seasons.map((season) => {
+      const seasonEntries = entriesBySeason.get(season.id) ?? []
+      const touched = new Set(seasonEntries.map((entry) => entry.sphereId))
 
-    return summarizeSeason({
-      entries: seasonEntries,
-      spheres: summarySpheres.filter((sphere) => touched.has(sphere.id)),
-    })
+      return [
+        season.id,
+        summarizeSeason({
+          entries: seasonEntries,
+          spheres: summarySpheres.filter((sphere) => touched.has(sphere.id)),
+        }),
+      ]
+    }),
+  )
+
+  const emptySummary: SeasonSummary = {
+    totalXp: 0,
+    spheres: [],
+    activeDays: 0,
+    fullCount: 0,
+    minCount: 0,
+    missedCount: 0,
+    restCount: 0,
   }
+
+  function summaryFor(season: Season): SeasonSummary {
+    return summaryBySeason.get(season.id) ?? emptySummary
+  }
+
+  const allTime = allTimeTotals({
+    seasonIds: seasons.map((season) => season.id),
+    summaryBySeason,
+  })
 
   const current = seasons.find((season) => season.endedAt === null)
   const past = seasons.filter((season) => season.endedAt !== null)
@@ -214,6 +242,100 @@ export default async function SeasonPage() {
           баг.
         </p>
       )}
+
+      {allTime.spheres.length > 0 ? (
+        <section className="mt-10">
+          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+            За всё время
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Счётчики обнуляются на границе сезона, но набранное никуда не
+            девается. Здесь всё вместе, включая завершённые сезоны.
+          </p>
+
+          <p className="mt-3 text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
+            {formatDelta(allTime.total)} XP
+          </p>
+
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th scope="col" className="py-1.5 pr-3 font-medium">
+                    Сфера
+                  </th>
+                  {seasons.map((season) => (
+                    <th
+                      key={season.id}
+                      scope="col"
+                      className="py-1.5 pr-3 text-right font-medium whitespace-nowrap"
+                    >
+                      {season.name}
+                    </th>
+                  ))}
+                  <th scope="col" className="py-1.5 text-right font-medium">
+                    Итого
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="text-slate-700 dark:text-slate-200">
+                {allTime.spheres.map((row) => (
+                  <tr
+                    key={row.sphereId}
+                    className="border-t border-slate-100 dark:border-slate-800"
+                  >
+                    <th scope="row" className="py-1.5 pr-3 font-normal">
+                      <span className="flex items-center gap-2">
+                        <span
+                          aria-hidden
+                          style={sphereColorVars(row.color)}
+                          className="sphere-bg size-2.5 shrink-0 rounded-full"
+                        />
+                        <span className="truncate">{row.name}</span>
+                      </span>
+                    </th>
+
+                    {seasons.map((season) => (
+                      <td
+                        key={season.id}
+                        className="py-1.5 pr-3 text-right tabular-nums"
+                      >
+                        {row.bySeason.has(season.id)
+                          ? formatDelta(row.bySeason.get(season.id) ?? 0)
+                          : '—'}
+                      </td>
+                    ))}
+
+                    <td className="py-1.5 text-right font-medium tabular-nums">
+                      {formatDelta(row.total)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+
+              <tfoot className="border-t border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                <tr>
+                  <th scope="row" className="py-1.5 pr-3 font-normal">
+                    Всего
+                  </th>
+                  {seasons.map((season) => (
+                    <td
+                      key={season.id}
+                      className="py-1.5 pr-3 text-right tabular-nums"
+                    >
+                      {formatDelta(allTime.bySeason.get(season.id) ?? 0)}
+                    </td>
+                  ))}
+                  <td className="py-1.5 text-right font-medium tabular-nums text-slate-900 dark:text-slate-100">
+                    {formatDelta(allTime.total)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       {past.length > 0 ? (
         <section className="mt-10">

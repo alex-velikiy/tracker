@@ -20,6 +20,7 @@ const sphere: Sphere = {
   color: '#2a78d6',
   sortOrder: 0,
   xpPerLevel: 100,
+  levelGrowthPercent: 20,
   hpFloor: -50,
   isActive: true,
   createdAt: '2026-08-01T00:00:00Z',

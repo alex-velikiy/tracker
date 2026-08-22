@@ -27,7 +27,12 @@ import type { Sphere } from '@/lib/types/domain'
 const STREAK_WINDOW_DAYS = 200
 
 function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) {
-  const progress = sphereProgress(rawXp, sphere.xpPerLevel, sphere.hpFloor)
+  const progress = sphereProgress({
+    rawXp,
+    hpFloor: sphere.hpFloor,
+    xpPerLevel: sphere.xpPerLevel,
+    levelGrowthPercent: sphere.levelGrowthPercent,
+  })
   const isNegative = progress.displayXp < 0
 
   return (

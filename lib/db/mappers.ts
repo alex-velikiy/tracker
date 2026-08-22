@@ -28,6 +28,7 @@ export function toSphere(row: SphereRow): Sphere {
     color: row.color,
     sortOrder: row.sort_order,
     xpPerLevel: row.xp_per_level,
+    levelGrowthPercent: row.level_growth_percent,
     hpFloor: row.hp_floor,
     isActive: row.is_active,
     createdAt: row.created_at,

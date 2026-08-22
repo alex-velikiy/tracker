@@ -138,6 +138,7 @@ export type Database = {
           hp_floor: number
           id: string
           is_active: boolean
+          level_growth_percent: number
           name: string
           sort_order: number
           user_id: string
@@ -150,6 +151,7 @@ export type Database = {
           hp_floor?: number
           id?: string
           is_active?: boolean
+          level_growth_percent?: number
           name: string
           sort_order?: number
           user_id: string
@@ -162,6 +164,7 @@ export type Database = {
           hp_floor?: number
           id?: string
           is_active?: boolean
+          level_growth_percent?: number
           name?: string
           sort_order?: number
           user_id?: string

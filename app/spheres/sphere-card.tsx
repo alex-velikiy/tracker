@@ -38,7 +38,11 @@ export function SphereCard({
           <div>
             <p className="font-medium text-slate-900 dark:text-slate-50">{sphere.name}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {sphere.xpPerLevel} XP на уровень · пол {sphere.hpFloor} ·{' '}
+              {sphere.xpPerLevel} XP на уровень
+              {sphere.levelGrowthPercent > 0
+                ? ` +${sphere.levelGrowthPercent}% за уровень`
+                : ' (все уровни равны)'}{' '}
+              · пол {sphere.hpFloor} ·{' '}
               {activeTaskCount === 0
                 ? 'нет событий'
                 : `событий: ${activeTaskCount}`}

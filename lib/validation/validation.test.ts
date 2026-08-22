@@ -32,6 +32,7 @@ describe('sphereInputSchema', () => {
       name: '  Здоровье  ',
       color: '#3b82f6',
       xpPerLevel: '100',
+      levelGrowthPercent: '20',
       hpFloor: '-50',
     })
 
@@ -39,6 +40,7 @@ describe('sphereInputSchema', () => {
       name: 'Здоровье',
       color: '#3b82f6',
       xpPerLevel: 100,
+      levelGrowthPercent: 20,
       hpFloor: -50,
     })
   })
@@ -48,6 +50,7 @@ describe('sphereInputSchema', () => {
       name: 'Здоровье',
       color: '#3b82f6',
       xpPerLevel: '',
+      levelGrowthPercent: '20',
       hpFloor: '-50',
     })
 
@@ -60,11 +63,38 @@ describe('sphereInputSchema', () => {
       name: 'Здоровье',
       color: '#3b82f6',
       xpPerLevel: '100',
+      levelGrowthPercent: '20',
       hpFloor: '10',
     })
 
     expect(result.success).toBe(false)
     expect(result.error?.issues[0].message).toBe('Пол не может быть положительным')
+  })
+})
+
+describe('sphereInputSchema, рост уровня', () => {
+  const base = {
+    name: 'Здоровье',
+    color: '#2a78d6',
+    xpPerLevel: '100',
+    hpFloor: '-50',
+  }
+
+  it('допускает ноль — это прежнее поведение с равными уровнями', () => {
+    const result = sphereInputSchema.parse({ ...base, levelGrowthPercent: '0' })
+    expect(result.levelGrowthPercent).toBe(0)
+  })
+
+  it('не пропускает отрицательный рост: уровни не должны дешеветь', () => {
+    const result = sphereInputSchema.safeParse({ ...base, levelGrowthPercent: '-10' })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe('От 0 до 200')
+  })
+
+  it('не пропускает пустое поле как ноль', () => {
+    const result = sphereInputSchema.safeParse({ ...base, levelGrowthPercent: '' })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe('Укажите рост стоимости уровня')
   })
 })
 

@@ -29,6 +29,15 @@ export const sphereInputSchema = z.object({
       .max(100000, 'Слишком много'),
     'Укажите XP на уровень',
   ),
+  // На сколько процентов дорожает каждый следующий уровень. 0 — все равны.
+  levelGrowthPercent: requiredIntField(
+    z
+      .number()
+      .int('Только целое число')
+      .min(0, 'От 0 до 200')
+      .max(200, 'Слишком крутой рост'),
+    'Укажите рост стоимости уровня',
+  ),
   // Пол по XP: ниже этой границы сфера не опускается. Без пола пользователь
   // уходит в минус на сотни и перестаёт открывать приложение.
   hpFloor: requiredIntField(
@@ -57,5 +66,6 @@ export const sphereReorderSchema = z.object({
 export const sphereDefaults = {
   color: SPHERE_COLORS[0],
   xpPerLevel: 100,
+  levelGrowthPercent: 20,
   hpFloor: -50,
 } satisfies Partial<SphereInput>

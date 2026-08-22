@@ -18,6 +18,7 @@ describe('мапперы БД → домен', () => {
       color: '#3b82f6',
       sort_order: 0,
       xp_per_level: 100,
+      level_growth_percent: 20,
       hp_floor: -50,
       is_active: true,
       created_at: '2026-08-15T00:00:00Z',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { seasonBounds, summarizeSeason } from '@/lib/scoring/season'
+import { allTimeTotals, seasonBounds, summarizeSeason } from '@/lib/scoring/season'
 import type { Entry, EntryStatus } from '@/lib/types/domain'
 
 const A = 'sphere-a'
@@ -30,7 +30,7 @@ function entry(
 }
 
 const spheres = [
-  { id: A, name: 'Здоровье', color: '#2a78d6', xpPerLevel: 100, hpFloor: -50 },
+  { id: A, name: 'Здоровье', color: '#2a78d6', xpPerLevel: 100, levelGrowthPercent: 0, hpFloor: -50 },
 ]
 
 describe('seasonBounds', () => {
@@ -201,5 +201,88 @@ describe('summarizeSeason', () => {
 
     expect(summary.totalXp).toBe(-20)
     expect(summary.activeDays).toBe(0)
+  })
+})
+
+describe('allTimeTotals', () => {
+  const spheresFor = (hpFloor = -50) => [
+    { id: A, name: 'Здоровье', color: '#2a78d6', xpPerLevel: 100, levelGrowthPercent: 0, hpFloor },
+    { id: 'sphere-b', name: 'Работа', color: '#eb6834', xpPerLevel: 100, levelGrowthPercent: 0, hpFloor },
+  ]
+
+  function summaries(bySeason: Record<string, Entry[]>) {
+    const map = new Map<string, ReturnType<typeof summarizeSeason>>()
+    for (const [id, entries] of Object.entries(bySeason)) {
+      const touched = new Set(entries.map((e) => e.sphereId))
+      map.set(
+        id,
+        summarizeSeason({
+          entries,
+          spheres: spheresFor().filter((s) => touched.has(s.id)),
+        }),
+      )
+    }
+    return map
+  }
+
+  it('на пустой истории даёт нули', () => {
+    const result = allTimeTotals({ seasonIds: [], summaryBySeason: new Map() })
+    expect(result.total).toBe(0)
+    expect(result.spheres).toEqual([])
+  })
+
+  it('складывает XP сферы по всем сезонам, включая завершённые', () => {
+    const map = summaries({
+      s1: [entry('2026-01-05', 'full', 300)],
+      s2: [entry('2026-05-05', 'full', 200)],
+    })
+
+    const result = allTimeTotals({ seasonIds: ['s1', 's2'], summaryBySeason: map })
+
+    expect(result.total).toBe(500)
+    expect(result.spheres).toHaveLength(1)
+    expect(result.spheres[0].total).toBe(500)
+    expect(result.spheres[0].bySeason.get('s1')).toBe(300)
+    expect(result.spheres[0].bySeason.get('s2')).toBe(200)
+  })
+
+  it('считает итог каждого сезона отдельно', () => {
+    const map = summaries({
+      s1: [
+        entry('2026-01-05', 'full', 300),
+        entry('2026-01-06', 'full', 100, { sphereId: 'sphere-b' }),
+      ],
+    })
+
+    const result = allTimeTotals({ seasonIds: ['s1'], summaryBySeason: map })
+    expect(result.bySeason.get('s1')).toBe(400)
+  })
+
+  it('сортирует сферы по общему вкладу', () => {
+    const map = summaries({
+      s1: [
+        entry('2026-01-05', 'full', 50),
+        entry('2026-01-06', 'full', 400, { sphereId: 'sphere-b' }),
+      ],
+    })
+
+    const result = allTimeTotals({ seasonIds: ['s1'], summaryBySeason: map })
+    expect(result.spheres.map((s) => s.sphereId)).toEqual(['sphere-b', A])
+  })
+
+  it('берёт значения с учётом пола, как и карточки сезонов', () => {
+    const map = summaries({ s1: [entry('2026-01-05', 'missed', -300)] })
+
+    const result = allTimeTotals({ seasonIds: ['s1'], summaryBySeason: map })
+    // в журнале честные -300, но сезон показывал -50, и итог сходится с ним
+    expect(result.total).toBe(-50)
+  })
+
+  it('пропускает сезоны без сводки', () => {
+    const map = summaries({ s1: [entry('2026-01-05', 'full', 100)] })
+
+    const result = allTimeTotals({ seasonIds: ['s1', 'missing'], summaryBySeason: map })
+    expect(result.total).toBe(100)
+    expect(result.bySeason.has('missing')).toBe(false)
   })
 })

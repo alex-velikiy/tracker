@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest'
 
-import { sphereProgress, sumXp, xpBySphere } from '@/lib/scoring/xp'
+import {
+  levelCost,
+  levelThreshold,
+  sphereProgress,
+  sumXp,
+  xpBySphere,
+} from '@/lib/scoring/xp'
+
+/** База 100 и рост 20 процентов — значения по умолчанию для новой сферы. */
+const curve = { xpPerLevel: 100, levelGrowthPercent: 20 }
+const flat = { xpPerLevel: 100, levelGrowthPercent: 0 }
+
+function progress(rawXp: number, overrides: Partial<typeof curve> = {}, hpFloor = -50) {
+  return sphereProgress({ rawXp, hpFloor, ...curve, ...overrides })
+}
 
 describe('sumXp', () => {
   it('складывает плюсы и минусы', () => {
@@ -26,64 +40,133 @@ describe('xpBySphere', () => {
   })
 })
 
+describe('levelCost', () => {
+  it('первый уровень стоит ровно базу', () => {
+    expect(levelCost(curve, 0)).toBe(100)
+  })
+
+  it('каждый следующий уровень дороже предыдущего', () => {
+    expect(levelCost(curve, 1)).toBe(120)
+    expect(levelCost(curve, 2)).toBe(144)
+    expect(levelCost(curve, 3)).toBe(173)
+  })
+
+  it('удваивается примерно за четыре уровня', () => {
+    expect(levelCost(curve, 4) / levelCost(curve, 0)).toBeCloseTo(2.07, 1)
+  })
+
+  it('при нулевом росте все уровни одинаковы', () => {
+    expect(levelCost(flat, 0)).toBe(100)
+    expect(levelCost(flat, 7)).toBe(100)
+  })
+
+  it('никогда не даёт нулевую цену', () => {
+    expect(levelCost({ xpPerLevel: 1, levelGrowthPercent: 0 }, 0)).toBe(1)
+  })
+})
+
+describe('levelThreshold', () => {
+  it('нулевой уровень не стоит ничего', () => {
+    expect(levelThreshold(curve, 0)).toBe(0)
+  })
+
+  it('накапливает стоимости уровней', () => {
+    expect(levelThreshold(curve, 1)).toBe(100)
+    expect(levelThreshold(curve, 2)).toBe(220)
+    expect(levelThreshold(curve, 3)).toBe(364)
+  })
+
+  it('десятый уровень стоит около 2600 XP при базе 100', () => {
+    // ориентир: сезон в 90 дней при 30 XP в день
+    expect(levelThreshold(curve, 10)).toBeGreaterThan(2500)
+    expect(levelThreshold(curve, 10)).toBeLessThan(2700)
+  })
+})
+
 describe('sphereProgress', () => {
-  it('считает уровень и заполненность', () => {
-    const progress = sphereProgress(250, 100, -50)
-
-    expect(progress.level).toBe(2)
-    expect(progress.intoLevel).toBe(50)
-    expect(progress.percent).toBe(50)
-    expect(progress.displayXp).toBe(250)
-    expect(progress.isAtFloor).toBe(false)
-  })
-
-  it('ровно на границе уровня начинает новый с нуля', () => {
-    const progress = sphereProgress(200, 100, -50)
-
-    expect(progress.level).toBe(2)
-    expect(progress.intoLevel).toBe(0)
-    expect(progress.percent).toBe(0)
-  })
-
   it('на нуле даёт нулевой уровень', () => {
-    const progress = sphereProgress(0, 100, -50)
+    const result = progress(0)
+    expect(result.level).toBe(0)
+    expect(result.percent).toBe(0)
+    expect(result.levelSize).toBe(100)
+  })
 
-    expect(progress.level).toBe(0)
-    expect(progress.percent).toBe(0)
+  it('ровно на пороге уровня начинает новый с нуля', () => {
+    const result = progress(100)
+    expect(result.level).toBe(1)
+    expect(result.intoLevel).toBe(0)
+    expect(result.percent).toBe(0)
+    // следующий уровень уже дороже
+    expect(result.levelSize).toBe(120)
+  })
+
+  it('на единицу меньше порога уровень ещё не берётся', () => {
+    const result = progress(99)
+    expect(result.level).toBe(0)
+    expect(result.intoLevel).toBe(99)
+  })
+
+  it('считает заполненность от стоимости текущего уровня', () => {
+    // 220 — порог второго уровня, третий стоит 144
+    const result = progress(220 + 72)
+    expect(result.level).toBe(2)
+    expect(result.levelSize).toBe(144)
+    expect(result.intoLevel).toBe(72)
+    expect(result.percent).toBe(50)
+  })
+
+  it('уровни становятся дороже: та же прибавка XP даёт всё меньше уровней', () => {
+    expect(progress(1000).level).toBe(6)
+    expect(progress(2000).level).toBe(8)
+    expect(progress(3000).level).toBe(10)
+  })
+
+  it('при нулевом росте ведёт себя как раньше', () => {
+    const result = progress(250, { levelGrowthPercent: 0 })
+    expect(result.level).toBe(2)
+    expect(result.intoLevel).toBe(50)
+    expect(result.levelSize).toBe(100)
+    expect(result.percent).toBe(50)
   })
 
   it('не опускает отображаемое значение ниже пола', () => {
-    const progress = sphereProgress(-300, 100, -50)
-
-    // журнал честный
-    expect(progress.rawXp).toBe(-300)
-    // а показывается пол
-    expect(progress.displayXp).toBe(-50)
-    expect(progress.isAtFloor).toBe(true)
+    const result = progress(-300)
+    expect(result.rawXp).toBe(-300)
+    expect(result.displayXp).toBe(-50)
+    expect(result.isAtFloor).toBe(true)
   })
 
   it('в минусе держит нулевой уровень и пустую полосу', () => {
-    const progress = sphereProgress(-30, 100, -50)
-
-    expect(progress.displayXp).toBe(-30)
-    expect(progress.isAtFloor).toBe(false)
-    expect(progress.level).toBe(0)
-    expect(progress.intoLevel).toBe(0)
-    expect(progress.percent).toBe(0)
+    const result = progress(-30)
+    expect(result.displayXp).toBe(-30)
+    expect(result.isAtFloor).toBe(false)
+    expect(result.level).toBe(0)
+    expect(result.intoLevel).toBe(0)
+    expect(result.percent).toBe(0)
   })
 
   it('не считает пол достигнутым, когда сумма ровно на нём', () => {
-    const progress = sphereProgress(-50, 100, -50)
-
-    expect(progress.displayXp).toBe(-50)
-    expect(progress.isAtFloor).toBe(false)
+    expect(progress(-50).isAtFloor).toBe(false)
   })
 
-  it('работает с нестандартным размером уровня', () => {
-    const progress = sphereProgress(70, 25, -50)
+  it('работает с нестандартной базой уровня', () => {
+    const result = progress(70, { xpPerLevel: 25 })
+    // 25 + 30 = 55 за два уровня, третий стоит 36
+    expect(result.level).toBe(2)
+    expect(result.intoLevel).toBe(15)
+    expect(result.levelSize).toBe(36)
+  })
 
-    expect(progress.level).toBe(2)
-    expect(progress.intoLevel).toBe(20)
-    expect(progress.percent).toBe(80)
+  it('не зацикливается на огромных значениях без роста', () => {
+    const result = progress(10_000_000, { levelGrowthPercent: 0 })
+    expect(result.level).toBeLessThanOrEqual(500)
+  })
+
+  it('порог уровня и прогресс согласованы между собой', () => {
+    for (const level of [1, 3, 5, 9]) {
+      const threshold = levelThreshold(curve, level)
+      expect(progress(threshold).level).toBe(level)
+      expect(progress(threshold - 1).level).toBe(level - 1)
+    }
   })
 })

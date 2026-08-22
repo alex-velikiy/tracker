@@ -36,6 +36,7 @@ export const sphereSchema = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   sortOrder: z.number().int(),
   xpPerLevel: z.number().int().positive(),
+  levelGrowthPercent: z.number().int().min(0).max(200),
   hpFloor: z.number().int().max(0),
   isActive: z.boolean(),
   createdAt: z.string(),

@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 
 import {
   ColorPicker,
@@ -10,6 +10,7 @@ import {
   TextInput,
 } from '@/components/ui/form'
 import { idleFormState, type FormState } from '@/lib/actions/state'
+import { levelCost } from '@/lib/scoring/xp'
 import type { Sphere } from '@/lib/types/domain'
 import { SPHERE_COLORS, sphereDefaults } from '@/lib/validation/spheres'
 
@@ -37,6 +38,21 @@ export function SphereForm({
   }, idleFormState)
 
   const errors = state.status === 'error' ? state.fieldErrors : undefined
+
+  // Проценты сами по себе ничего не говорят — рядом показываем, во что они
+  // превращаются на конкретных уровнях.
+  const [xpPerLevel, setXpPerLevel] = useState(
+    String(sphere?.xpPerLevel ?? sphereDefaults.xpPerLevel),
+  )
+  const [growth, setGrowth] = useState(
+    String(sphere?.levelGrowthPercent ?? sphereDefaults.levelGrowthPercent),
+  )
+
+  const curve = {
+    xpPerLevel: Number(xpPerLevel) || 0,
+    levelGrowthPercent: Number(growth) || 0,
+  }
+  const hasCurve = curve.xpPerLevel > 0
 
   return (
     <form action={formAction} className="space-y-4">
@@ -75,11 +91,42 @@ export function SphereForm({
             inputMode="numeric"
             step={1}
             min={1}
-            defaultValue={sphere?.xpPerLevel ?? sphereDefaults.xpPerLevel}
+            value={xpPerLevel}
+            onChange={(event) => setXpPerLevel(event.target.value)}
             required
           />
         </Field>
 
+        <Field
+          label="Рост уровня, %"
+          htmlFor={`levelGrowthPercent-${sphere?.id ?? 'new'}`}
+          hint="На столько дорожает каждый следующий уровень. 0 — все уровни равны."
+          error={errors?.levelGrowthPercent}
+        >
+          <TextInput
+            id={`levelGrowthPercent-${sphere?.id ?? 'new'}`}
+            name="levelGrowthPercent"
+            type="number"
+            inputMode="numeric"
+            step={1}
+            min={0}
+            max={200}
+            value={growth}
+            onChange={(event) => setGrowth(event.target.value)}
+            required
+          />
+        </Field>
+      </div>
+
+      {hasCurve ? (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Стоимость уровней: 1-й — {levelCost(curve, 0)} XP, 3-й —{' '}
+          {levelCost(curve, 2)}, 5-й — {levelCost(curve, 4)}, 10-й —{' '}
+          {levelCost(curve, 9)}.
+        </p>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Пол по XP"
           htmlFor={`hpFloor-${sphere?.id ?? 'new'}`}

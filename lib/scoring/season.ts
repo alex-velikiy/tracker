@@ -79,6 +79,7 @@ export type SummarySphere = {
   name: string
   color: string
   xpPerLevel: number
+  levelGrowthPercent: number
   hpFloor: number
 }
 
@@ -121,16 +122,87 @@ export function summarizeSeason(input: {
       sphereId: sphere.id,
       name: sphere.name,
       color: sphere.color,
-      progress: sphereProgress(
-        rawBySphere.get(sphere.id) ?? 0,
-        sphere.xpPerLevel,
-        sphere.hpFloor,
-      ),
+      progress: sphereProgress({
+        rawXp: rawBySphere.get(sphere.id) ?? 0,
+        hpFloor: sphere.hpFloor,
+        xpPerLevel: sphere.xpPerLevel,
+        levelGrowthPercent: sphere.levelGrowthPercent,
+      }),
     })),
     activeDays: activeDates.size,
     fullCount,
     minCount,
     missedCount,
     restCount,
+  }
+}
+
+export type AllTimeSphereRow = {
+  sphereId: string
+  name: string
+  color: string
+  /** XP этой сферы в каждом сезоне, ключ — id сезона. */
+  bySeason: Map<string, number>
+  total: number
+}
+
+export type AllTimeTotals = {
+  spheres: AllTimeSphereRow[]
+  /** Итог каждого сезона по всем сферам. */
+  bySeason: Map<string, number>
+  total: number
+}
+
+/**
+ * Сводка за все сезоны, включая завершённые.
+ *
+ * XP обнуляется на границе сезона, и без такой таблицы весь прошлый прогресс
+ * исчезал бы из виду — оставаясь в журнале, но нигде не показанный.
+ *
+ * Берутся отображаемые значения сезонов, то есть уже с учётом пола: цифры
+ * должны сходиться с карточками сезонов, а не расходиться с ними на величину
+ * обрезки.
+ */
+export function allTimeTotals(input: {
+  seasonIds: readonly string[]
+  summaryBySeason: ReadonlyMap<string, SeasonSummary>
+}): AllTimeTotals {
+  const { seasonIds, summaryBySeason } = input
+
+  const rows = new Map<string, AllTimeSphereRow>()
+  const bySeason = new Map<string, number>()
+
+  for (const seasonId of seasonIds) {
+    const summary = summaryBySeason.get(seasonId)
+    if (!summary) continue
+
+    let seasonTotal = 0
+
+    for (const result of summary.spheres) {
+      const xp = result.progress.displayXp
+      seasonTotal += xp
+
+      const row = rows.get(result.sphereId) ?? {
+        sphereId: result.sphereId,
+        name: result.name,
+        color: result.color,
+        bySeason: new Map<string, number>(),
+        total: 0,
+      }
+
+      row.bySeason.set(seasonId, (row.bySeason.get(seasonId) ?? 0) + xp)
+      row.total += xp
+      rows.set(result.sphereId, row)
+    }
+
+    bySeason.set(seasonId, seasonTotal)
+  }
+
+  const spheres = [...rows.values()].sort((a, b) => b.total - a.total)
+
+  return {
+    spheres,
+    bySeason,
+    total: spheres.reduce((sum, row) => sum + row.total, 0),
   }
 }

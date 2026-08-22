@@ -24,6 +24,7 @@ function readSphereForm(formData: FormData) {
     name: formData.get('name'),
     color: formData.get('color'),
     xpPerLevel: formData.get('xpPerLevel'),
+    levelGrowthPercent: formData.get('levelGrowthPercent'),
     hpFloor: formData.get('hpFloor'),
   }
 }
@@ -48,6 +49,7 @@ export async function createSphere(
     name: parsed.data.name,
     color: parsed.data.color,
     xp_per_level: parsed.data.xpPerLevel,
+    level_growth_percent: parsed.data.levelGrowthPercent,
     hp_floor: parsed.data.hpFloor,
     sort_order: sortOrder,
   })
@@ -75,6 +77,7 @@ export async function updateSphere(
       name: parsed.data.name,
       color: parsed.data.color,
       xp_per_level: parsed.data.xpPerLevel,
+      level_growth_percent: parsed.data.levelGrowthPercent,
       hp_floor: parsed.data.hpFloor,
     })
     .eq('id', parsed.data.id)
