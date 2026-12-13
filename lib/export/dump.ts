@@ -1,6 +1,15 @@
 import type { CsvColumn } from '@/lib/export/csv'
 import { STATUS_LABELS } from '@/lib/format/status'
-import type { Entry, Season, Sphere, Task, UserSettings } from '@/lib/types/domain'
+import type {
+  Book,
+  Entry,
+  Metric,
+  MetricValue,
+  Season,
+  Sphere,
+  Task,
+  UserSettings,
+} from '@/lib/types/domain'
 
 /**
  * Сборка выгрузки. Чистые функции: маршруты только читают из БД и отдают
@@ -18,6 +27,10 @@ export type ExportDump = {
   spheres: Sphere[]
   tasks: Task[]
   entries: Entry[]
+  /** Показатели, их замеры и книги с вкладки «Обзор». */
+  metrics: Metric[]
+  metricValues: MetricValue[]
+  books: Book[]
 }
 
 export function buildDump(input: {
@@ -27,6 +40,9 @@ export function buildDump(input: {
   spheres: readonly Sphere[]
   tasks: readonly Task[]
   entries: readonly Entry[]
+  metrics?: readonly Metric[]
+  metricValues?: readonly MetricValue[]
+  books?: readonly Book[]
 }): ExportDump {
   return {
     version: EXPORT_VERSION,
@@ -38,6 +54,9 @@ export function buildDump(input: {
     spheres: [...input.spheres],
     tasks: [...input.tasks],
     entries: [...input.entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    metrics: [...(input.metrics ?? [])],
+    metricValues: [...(input.metricValues ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
+    books: [...(input.books ?? [])],
   }
 }
 

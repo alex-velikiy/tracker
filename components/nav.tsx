@@ -4,6 +4,7 @@ import { signOut } from '@/app/auth/actions'
 
 const LINKS = [
   { href: '/', label: 'Дашборд' },
+  { href: '/overview', label: 'Обзор' },
   { href: '/spheres', label: 'Сферы' },
   { href: '/tasks', label: 'События' },
   { href: '/history', label: 'История' },
@@ -14,7 +15,7 @@ const LINKS = [
 export function Nav({ current }: { current: string }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
-      <nav className="flex gap-1">
+      <nav className="flex flex-wrap gap-1">
         {LINKS.map((link) => {
           const isCurrent = link.href === current
           return (

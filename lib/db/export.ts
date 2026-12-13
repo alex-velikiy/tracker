@@ -1,9 +1,20 @@
+import { listBooks } from '@/lib/db/books'
 import { toEntry } from '@/lib/db/mappers'
+import { listAllMetricValues, listMetrics } from '@/lib/db/metrics'
 import { listSeasons } from '@/lib/db/seasons'
 import { getUserSettings, listSpheres } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { createClient } from '@/lib/supabase/server'
-import type { Entry, Season, Sphere, Task, UserSettings } from '@/lib/types/domain'
+import type {
+  Book,
+  Entry,
+  Metric,
+  MetricValue,
+  Season,
+  Sphere,
+  Task,
+  UserSettings,
+} from '@/lib/types/domain'
 
 /**
  * Весь журнал целиком, без окон по датам: выгрузка обязана быть полной, иначе
@@ -27,16 +38,23 @@ export type ExportData = {
   spheres: Sphere[]
   tasks: Task[]
   entries: Entry[]
+  metrics: Metric[]
+  metricValues: MetricValue[]
+  books: Book[]
 }
 
 export async function loadExportData(): Promise<ExportData> {
-  const [settings, seasons, spheres, tasks, entries] = await Promise.all([
-    getUserSettings(),
-    listSeasons(),
-    listSpheres(),
-    listTasks(),
-    listAllEntries(),
-  ])
+  const [settings, seasons, spheres, tasks, entries, metrics, metricValues, books] =
+    await Promise.all([
+      getUserSettings(),
+      listSeasons(),
+      listSpheres(),
+      listTasks(),
+      listAllEntries(),
+      listMetrics(),
+      listAllMetricValues(),
+      listBooks(),
+    ])
 
-  return { settings, seasons, spheres, tasks, entries }
+  return { settings, seasons, spheres, tasks, entries, metrics, metricValues, books }
 }

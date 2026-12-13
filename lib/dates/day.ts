@@ -75,3 +75,13 @@ export function currentDate(
 
   return hour >= dayCutoffHour ? date : addDaysToDate(date, -1)
 }
+
+/**
+ * Сколько дней от `from` до `to`: положительное, если `to` позже. Обе даты
+ * якорятся на полночь UTC, поэтому переход на летнее время не даёт дробных суток.
+ */
+export function daysBetween(from: IsoDate, to: IsoDate): number {
+  const [fy, fm, fd] = from.split('-').map(Number)
+  const [ty, tm, td] = to.split('-').map(Number)
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000)
+}

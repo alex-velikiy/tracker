@@ -98,3 +98,58 @@ export const userSettingsSchema = z.object({
   updatedAt: z.string(),
 })
 export type UserSettings = z.infer<typeof userSettingsSchema>
+
+/**
+ * Показатель на обзоре: вес, калории, подписчики. В отличие от сфер, XP за
+ * него не начисляется — результат зависит не только от усилия (раздел 7).
+ *
+ * Цель: targetValue + targetDate — траектория к значению к сроку; только
+ * targetValue — дневная норма; ничего — просто наблюдение.
+ */
+export const metricSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  name: z.string().min(1),
+  unit: z.string(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  sortOrder: z.number().int(),
+  startValue: z.number().nullable(),
+  startDate: isoDateSchema.nullable(),
+  targetValue: z.number().nullable(),
+  targetDate: isoDateSchema.nullable(),
+  higherIsBetter: z.boolean(),
+  quickEntry: z.boolean(),
+  createdAt: z.string(),
+  archivedAt: z.string().nullable(),
+})
+export type Metric = z.infer<typeof metricSchema>
+
+/** Одно значение показателя за день. */
+export const metricValueSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  metricId: z.uuid(),
+  date: isoDateSchema,
+  value: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type MetricValue = z.infer<typeof metricValueSchema>
+
+export const bookStatusSchema = z.enum(['planned', 'reading', 'done', 'dropped'])
+export type BookStatus = z.infer<typeof bookStatusSchema>
+
+export const bookSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  title: z.string().min(1),
+  author: z.string().nullable(),
+  totalPages: z.number().int().nullable(),
+  currentPage: z.number().int(),
+  status: bookStatusSchema,
+  startedOn: isoDateSchema.nullable(),
+  finishedOn: isoDateSchema.nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type Book = z.infer<typeof bookSchema>

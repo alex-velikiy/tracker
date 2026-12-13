@@ -39,6 +39,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      books: {
+        Row: {
+          author: string | null
+          created_at: string
+          current_page: number
+          finished_on: string | null
+          id: string
+          started_on: string | null
+          status: string
+          title: string
+          total_pages: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          author?: string | null
+          created_at?: string
+          current_page?: number
+          finished_on?: string | null
+          id?: string
+          started_on?: string | null
+          status?: string
+          title: string
+          total_pages?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          author?: string | null
+          created_at?: string
+          current_page?: number
+          finished_on?: string | null
+          id?: string
+          started_on?: string | null
+          status?: string
+          title?: string
+          total_pages?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       entries: {
         Row: {
           created_at: string
@@ -99,6 +141,95 @@ export type Database = {
             referencedColumns: ["id", "user_id"]
           },
         ]
+      }
+      metric_values: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          metric_id: string
+          updated_at: string
+          user_id: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          metric_id: string
+          updated_at?: string
+          user_id: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          metric_id?: string
+          updated_at?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "metric_values_metric_fk"
+            columns: ["metric_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "metrics"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      metrics: {
+        Row: {
+          archived_at: string | null
+          color: string
+          created_at: string
+          higher_is_better: boolean
+          id: string
+          name: string
+          quick_entry: boolean
+          sort_order: number
+          start_date: string | null
+          start_value: number | null
+          target_date: string | null
+          target_value: number | null
+          unit: string
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          color: string
+          created_at?: string
+          higher_is_better?: boolean
+          id?: string
+          name: string
+          quick_entry?: boolean
+          sort_order?: number
+          start_date?: string | null
+          start_value?: number | null
+          target_date?: string | null
+          target_value?: number | null
+          unit?: string
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          color?: string
+          created_at?: string
+          higher_is_better?: boolean
+          id?: string
+          name?: string
+          quick_entry?: boolean
+          sort_order?: number
+          start_date?: string | null
+          start_value?: number | null
+          target_date?: string | null
+          target_value?: number | null
+          unit?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       seasons: {
         Row: {

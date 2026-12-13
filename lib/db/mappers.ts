@@ -1,10 +1,14 @@
 import type { Database } from '@/lib/supabase/database.types'
-import type {
-  Entry,
-  Season,
-  Sphere,
-  Task,
-  UserSettings,
+import {
+  bookStatusSchema,
+  type Book,
+  type Entry,
+  type Metric,
+  type MetricValue,
+  type Season,
+  type Sphere,
+  type Task,
+  type UserSettings,
 } from '@/lib/types/domain'
 
 /**
@@ -19,6 +23,9 @@ type TaskRow = Tables['tasks']['Row']
 type EntryRow = Tables['entries']['Row']
 type SeasonRow = Tables['seasons']['Row']
 type UserSettingsRow = Tables['user_settings']['Row']
+type MetricRow = Tables['metrics']['Row']
+type MetricValueRow = Tables['metric_values']['Row']
+type BookRow = Tables['books']['Row']
 
 export function toSphere(row: SphereRow): Sphere {
   return {
@@ -90,6 +97,66 @@ export function toUserSettings(row: UserSettingsRow): UserSettings {
     timezone: row.timezone,
     dayCutoffHour: row.day_cutoff_hour,
     lastProcessedDate: row.last_processed_date,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+/**
+ * numeric из Postgres PostgREST отдаёт числом, но на всякий случай приводим:
+ * строка «73.40» в графике превратилась бы в разрыв линии.
+ */
+function toNumberOrNull(value: number | string | null): number | null {
+  if (value === null) return null
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+export function toMetric(row: MetricRow): Metric {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    unit: row.unit,
+    color: row.color,
+    sortOrder: row.sort_order,
+    startValue: toNumberOrNull(row.start_value),
+    startDate: row.start_date,
+    targetValue: toNumberOrNull(row.target_value),
+    targetDate: row.target_date,
+    higherIsBetter: row.higher_is_better,
+    quickEntry: row.quick_entry,
+    createdAt: row.created_at,
+    archivedAt: row.archived_at,
+  }
+}
+
+export function toMetricValue(row: MetricValueRow): MetricValue {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    metricId: row.metric_id,
+    date: row.date,
+    value: toNumberOrNull(row.value) ?? 0,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+export function toBook(row: BookRow): Book {
+  // status в БД — text с CHECK; неизвестное значение не должно уронить экран
+  const status = bookStatusSchema.safeParse(row.status)
+
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    author: row.author,
+    totalPages: row.total_pages,
+    currentPage: row.current_page,
+    status: status.success ? status.data : 'planned',
+    startedOn: row.started_on,
+    finishedOn: row.finished_on,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
