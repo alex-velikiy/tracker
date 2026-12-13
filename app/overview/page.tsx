@@ -17,7 +17,12 @@ import { latestOnOrBefore, type DatedValue } from '@/lib/metrics/summary'
 import { dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
 import { currentStreak, statusByTaskAndDate } from '@/lib/scoring/streak'
 import { xpBySphere } from '@/lib/scoring/xp'
+import { getWhoopStatus } from '@/lib/db/whoop'
 import { requireUser } from '@/lib/supabase/auth'
+import { createClient } from '@/lib/supabase/server'
+import { whoopConfig } from '@/lib/whoop/config'
+import { syncWhoop } from '@/lib/whoop/sync'
+import { syncIsStale } from '@/lib/whoop/transform'
 
 export const metadata: Metadata = {
   title: 'Обзор — Tracker',
@@ -27,6 +32,8 @@ export const metadata: Metadata = {
 const METRICS_WINDOW_DAYS = 400
 /** Окно для серий — как на дашборде. */
 const STREAK_WINDOW_DAYS = 200
+/** Сколько ждать WHOOP при открытии обзора. */
+const WHOOP_SYNC_TIMEOUT_MS = 6000
 
 const sectionTitle = 'text-sm font-medium text-slate-900 dark:text-slate-100'
 const linkClass = 'text-xs text-slate-500 underline underline-offset-2 dark:text-slate-400'
@@ -39,10 +46,23 @@ const linkClass = 'text-xs text-slate-500 underline underline-offset-2 dark:text
  * дашборд. Показатели XP не дают и журнал не трогают (CLAUDE.md, раздел 7).
  */
 export default async function OverviewPage() {
-  await requireUser()
+  const user = await requireUser()
 
   const settings = await getUserSettings()
-  const today = currentDate(new Date(), settings?.timezone ?? 'UTC', settings?.dayCutoffHour ?? 4)
+  const timezone = settings?.timezone ?? 'UTC'
+  const now = new Date()
+  const today = currentDate(now, timezone, settings?.dayCutoffHour ?? 4)
+
+  // WHOOP подтягивается при открытии обзора, если с прошлого раза прошло
+  // больше трёх часов. Не дольше нескольких секунд: обзор важнее свежести сна.
+  const whoop = whoopConfig() ? await getWhoopStatus() : null
+  if (whoop?.connected && syncIsStale(whoop.lastSyncedAt, now)) {
+    const supabase = await createClient()
+    await Promise.race([
+      syncWhoop(supabase, user.id, timezone, now),
+      new Promise((resolve) => setTimeout(resolve, WHOOP_SYNC_TIMEOUT_MS)),
+    ])
+  }
 
   const [metrics, values, books, spheres, tasks, season] = await Promise.all([
     listMetrics(),
@@ -69,7 +89,8 @@ export default async function OverviewPage() {
   }
 
   const quickMetrics: QuickEntryMetric[] = activeMetrics
-    .filter((metric) => metric.quickEntry)
+    // Значения из WHOOP приходят сами, вводить их руками незачем.
+    .filter((metric) => metric.quickEntry && metric.source === null)
     .map((metric) => {
       const list = valuesByMetric.get(metric.id) ?? []
       return {

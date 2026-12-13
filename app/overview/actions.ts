@@ -23,6 +23,8 @@ import {
   QUICK_ENTRY_PREFIX,
   quickEntryDateSchema,
 } from '@/lib/validation/metrics'
+import { revokeWhoopAccess } from '@/lib/whoop/api'
+import { syncWhoop } from '@/lib/whoop/sync'
 
 function refresh() {
   revalidatePath('/overview')
@@ -333,6 +335,50 @@ export async function setBookStatus(formData: FormData): Promise<void> {
       current_page: next.currentPage,
     })
     .eq('id', parsed.data.id)
+
+  refresh()
+}
+
+// --- WHOOP --------------------------------------------------------------------
+
+/** Ручная синхронизация с WHOOP по кнопке «Обновить сейчас». */
+export async function syncWhoopNow(): Promise<void> {
+  const user = await requireUser()
+  const settings = await getUserSettings()
+  const supabase = await createClient()
+  await syncWhoop(supabase, user.id, settings?.timezone ?? 'UTC')
+  refresh()
+}
+
+/**
+ * Отключение: отзываем доступ в WHOOP, стираем токены. Строка и уже
+ * загруженные значения остаются — данные не удаляются (CLAUDE.md, раздел 7).
+ */
+export async function disconnectWhoop(): Promise<void> {
+  const user = await requireUser()
+  const supabase = await createClient()
+
+  const { data } = await supabase
+    .from('whoop_connections')
+    .select('access_token')
+    .maybeSingle()
+  if (data?.access_token) {
+    try {
+      await revokeWhoopAccess(data.access_token)
+    } catch {
+      // Токен мог уже истечь. Стереть его у себя всё равно нужно.
+    }
+  }
+
+  await supabase
+    .from('whoop_connections')
+    .update({
+      access_token: '',
+      refresh_token: '',
+      disconnected_at: new Date().toISOString(),
+      last_error: null,
+    })
+    .eq('user_id', user.id)
 
   refresh()
 }

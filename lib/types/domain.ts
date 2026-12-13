@@ -106,6 +106,9 @@ export type UserSettings = z.infer<typeof userSettingsSchema>
  * Цель: targetValue + targetDate — траектория к значению к сроку; только
  * targetValue — дневная норма; ничего — просто наблюдение.
  */
+export const metricSourceSchema = z.enum(['whoop'])
+export type MetricSource = z.infer<typeof metricSourceSchema>
+
 export const metricSchema = z.object({
   id: z.uuid(),
   userId: z.uuid(),
@@ -119,6 +122,9 @@ export const metricSchema = z.object({
   targetDate: isoDateSchema.nullable(),
   higherIsBetter: z.boolean(),
   quickEntry: z.boolean(),
+  /** Откуда приходят значения: null — вводятся вручную, 'whoop' — с браслета. */
+  source: metricSourceSchema.nullable(),
+  sourceKey: z.string().nullable(),
   createdAt: z.string(),
   archivedAt: z.string().nullable(),
 })

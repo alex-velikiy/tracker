@@ -1,6 +1,7 @@
 import type { Database } from '@/lib/supabase/database.types'
 import {
   bookStatusSchema,
+  metricSourceSchema,
   type Book,
   type Entry,
   type Metric,
@@ -113,6 +114,7 @@ function toNumberOrNull(value: number | string | null): number | null {
 }
 
 export function toMetric(row: MetricRow): Metric {
+  const parsedSource = metricSourceSchema.safeParse(row.source)
   return {
     id: row.id,
     userId: row.user_id,
@@ -126,6 +128,8 @@ export function toMetric(row: MetricRow): Metric {
     targetDate: row.target_date,
     higherIsBetter: row.higher_is_better,
     quickEntry: row.quick_entry,
+    source: parsedSource.success ? parsedSource.data : null,
+    sourceKey: parsedSource.success ? row.source_key : null,
     createdAt: row.created_at,
     archivedAt: row.archived_at,
   }

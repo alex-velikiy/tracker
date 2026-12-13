@@ -43,7 +43,11 @@ export function MetricRow({ metric }: { metric: Metric }) {
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {goalLabel(metric)}
-              {metric.quickEntry ? '' : ' · не в быстром вводе'}
+              {metric.source === 'whoop'
+                ? ' · из WHOOP'
+                : metric.quickEntry
+                  ? ''
+                  : ' · не в быстром вводе'}
             </p>
           </div>
         </div>

@@ -190,6 +190,8 @@ export type Database = {
           name: string
           quick_entry: boolean
           sort_order: number
+          source: string | null
+          source_key: string | null
           start_date: string | null
           start_value: number | null
           target_date: string | null
@@ -206,6 +208,8 @@ export type Database = {
           name: string
           quick_entry?: boolean
           sort_order?: number
+          source?: string | null
+          source_key?: string | null
           start_date?: string | null
           start_value?: number | null
           target_date?: string | null
@@ -222,6 +226,8 @@ export type Database = {
           name?: string
           quick_entry?: boolean
           sort_order?: number
+          source?: string | null
+          source_key?: string | null
           start_date?: string | null
           start_value?: number | null
           target_date?: string | null
@@ -392,6 +398,48 @@ export type Database = {
           timezone?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      whoop_connections: {
+        Row: {
+          access_token: string
+          connected_at: string
+          disconnected_at: string | null
+          expires_at: string
+          last_error: string | null
+          last_synced_at: string | null
+          refresh_token: string
+          scope: string
+          updated_at: string
+          user_id: string
+          whoop_user_id: number | null
+        }
+        Insert: {
+          access_token?: string
+          connected_at?: string
+          disconnected_at?: string | null
+          expires_at?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          refresh_token?: string
+          scope?: string
+          updated_at?: string
+          user_id: string
+          whoop_user_id?: number | null
+        }
+        Update: {
+          access_token?: string
+          connected_at?: string
+          disconnected_at?: string | null
+          expires_at?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          refresh_token?: string
+          scope?: string
+          updated_at?: string
+          user_id?: string
+          whoop_user_id?: number | null
         }
         Relationships: []
       }
