@@ -3,8 +3,10 @@ import { STATUS_LABELS } from '@/lib/format/status'
 import type {
   Book,
   Entry,
+  Goal,
   Metric,
   MetricValue,
+  PlanItem,
   Season,
   Sphere,
   Task,
@@ -31,6 +33,9 @@ export type ExportDump = {
   metrics: Metric[]
   metricValues: MetricValue[]
   books: Book[]
+  /** Цели и пункты плана, включая архив. */
+  goals: Goal[]
+  planItems: PlanItem[]
 }
 
 export function buildDump(input: {
@@ -43,6 +48,8 @@ export function buildDump(input: {
   metrics?: readonly Metric[]
   metricValues?: readonly MetricValue[]
   books?: readonly Book[]
+  goals?: readonly Goal[]
+  planItems?: readonly PlanItem[]
 }): ExportDump {
   return {
     version: EXPORT_VERSION,
@@ -57,6 +64,8 @@ export function buildDump(input: {
     metrics: [...(input.metrics ?? [])],
     metricValues: [...(input.metricValues ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
     books: [...(input.books ?? [])],
+    goals: [...(input.goals ?? [])],
+    planItems: [...(input.planItems ?? [])],
   }
 }
 

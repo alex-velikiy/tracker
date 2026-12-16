@@ -2,10 +2,13 @@ import type { Database } from '@/lib/supabase/database.types'
 import {
   bookStatusSchema,
   metricSourceSchema,
+  planScopeSchema,
   type Book,
   type Entry,
+  type Goal,
   type Metric,
   type MetricValue,
+  type PlanItem,
   type Season,
   type Sphere,
   type Task,
@@ -27,6 +30,8 @@ type UserSettingsRow = Tables['user_settings']['Row']
 type MetricRow = Tables['metrics']['Row']
 type MetricValueRow = Tables['metric_values']['Row']
 type BookRow = Tables['books']['Row']
+type GoalRow = Tables['goals']['Row']
+type PlanItemRow = Tables['plan_items']['Row']
 
 export function toSphere(row: SphereRow): Sphere {
   return {
@@ -163,5 +168,42 @@ export function toBook(row: BookRow): Book {
     finishedOn: row.finished_on,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  }
+}
+
+export function toGoal(row: GoalRow): Goal {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    why: row.why,
+    metricId: row.metric_id,
+    targetDate: row.target_date,
+    sortOrder: row.sort_order,
+    doneOn: row.done_on,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    archivedAt: row.archived_at,
+  }
+}
+
+/**
+ * Пункт плана. scope в БД — text с CHECK; незнакомое значение не должно уронить
+ * экран, поэтому такой пункт считается задачей на день.
+ */
+export function toPlanItem(row: PlanItemRow): PlanItem {
+  const scope = planScopeSchema.safeParse(row.scope)
+
+  return {
+    id: row.id,
+    userId: row.user_id,
+    goalId: row.goal_id,
+    title: row.title,
+    scope: scope.success ? scope.data : 'day',
+    date: row.date,
+    doneOn: row.done_on,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    archivedAt: row.archived_at,
   }
 }

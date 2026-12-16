@@ -2,13 +2,16 @@ import Link from 'next/link'
 
 import { AdhocButton } from '@/app/adhoc-button'
 import { ChecklistRow } from '@/app/checklist-row'
+import { PlanToday } from '@/app/plan/plan-today'
 import { Nav } from '@/components/nav'
 import { SphereBar } from '@/components/sphere-bar'
-import { addDaysToDate, currentDate } from '@/lib/dates/day'
+import { addDaysToDate, currentDate, startOfIsoWeek } from '@/lib/dates/day'
 import { closeDaysIfNeeded, type ClosingResult } from '@/lib/db/day-closing'
 import { getActiveSeason, listEntriesFrom } from '@/lib/db/entries'
+import { listGoals, listPlanItemsFrom } from '@/lib/db/plan'
 import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
+import { todayRows, weekRows } from '@/lib/plan/view'
 import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
 import { seasonBounds } from '@/lib/scoring/season'
 import {
@@ -99,7 +102,13 @@ export default async function DashboardPage() {
   const windowStart =
     season && season.startDate < streakWindowStart ? season.startDate : streakWindowStart
 
-  const entries = season ? await listEntriesFrom(windowStart) : []
+  const [entries, goals, planItems] = await Promise.all([
+    season ? listEntriesFrom(windowStart) : Promise.resolve([]),
+    listGoals(),
+    listPlanItemsFrom(addDaysToDate(startOfIsoWeek(today), -7)),
+  ])
+  const liveGoals = goals.filter((goal) => goal.archivedAt === null)
+  const goalTitle = new Map(goals.map((goal) => [goal.id, goal.title]))
   const seasonEntries = entries.filter((entry) => entry.seasonId === season?.id)
 
   const { active: activeSpheres } = splitByArchived(spheres)
@@ -179,10 +188,17 @@ export default async function DashboardPage() {
         ))}
       </ul>
 
+      <PlanToday
+        dayRows={todayRows(planItems, today)}
+        weekRows={weekRows(planItems, today)}
+        goalTitle={goalTitle}
+        hasGoals={liveGoals.length > 0}
+      />
+
       <section className="mt-8">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-            Сегодня
+            Привычки на сегодня
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {dailyTasks.length > 0 ? `${markedCount} из ${dailyTasks.length} · ` : ''}

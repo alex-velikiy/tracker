@@ -4,6 +4,7 @@ import { signOut } from '@/app/auth/actions'
 
 const LINKS = [
   { href: '/', label: 'Дашборд' },
+  { href: '/plan', label: 'План' },
   { href: '/overview', label: 'Обзор' },
   { href: '/spheres', label: 'Сферы' },
   { href: '/tasks', label: 'События' },

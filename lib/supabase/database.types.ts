@@ -142,6 +142,48 @@ export type Database = {
           },
         ]
       }
+      goals: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          done_on: string | null
+          id: string
+          metric_id: string | null
+          sort_order: number
+          target_date: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          why: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          done_on?: string | null
+          id?: string
+          metric_id?: string | null
+          sort_order?: number
+          target_date?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          why?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          done_on?: string | null
+          id?: string
+          metric_id?: string | null
+          sort_order?: number
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          why?: string | null
+        }
+        Relationships: []
+      }
       metric_values: {
         Row: {
           created_at: string
@@ -233,6 +275,45 @@ export type Database = {
           target_date?: string | null
           target_value?: number | null
           unit?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      plan_items: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          date: string
+          done_on: string | null
+          goal_id: string | null
+          id: string
+          scope: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          date: string
+          done_on?: string | null
+          goal_id?: string | null
+          id?: string
+          scope: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          date?: string
+          done_on?: string | null
+          goal_id?: string | null
+          id?: string
+          scope?: string
+          title?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []

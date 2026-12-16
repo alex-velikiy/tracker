@@ -1,6 +1,7 @@
 import { listBooks } from '@/lib/db/books'
 import { toEntry } from '@/lib/db/mappers'
 import { listAllMetricValues, listMetrics } from '@/lib/db/metrics'
+import { listAllPlanItems, listGoals } from '@/lib/db/plan'
 import { listSeasons } from '@/lib/db/seasons'
 import { getUserSettings, listSpheres } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
@@ -8,8 +9,10 @@ import { createClient } from '@/lib/supabase/server'
 import type {
   Book,
   Entry,
+  Goal,
   Metric,
   MetricValue,
+  PlanItem,
   Season,
   Sphere,
   Task,
@@ -41,10 +44,12 @@ export type ExportData = {
   metrics: Metric[]
   metricValues: MetricValue[]
   books: Book[]
+  goals: Goal[]
+  planItems: PlanItem[]
 }
 
 export async function loadExportData(): Promise<ExportData> {
-  const [settings, seasons, spheres, tasks, entries, metrics, metricValues, books] =
+  const [settings, seasons, spheres, tasks, entries, metrics, metricValues, books, goals, planItems] =
     await Promise.all([
       getUserSettings(),
       listSeasons(),
@@ -54,7 +59,20 @@ export async function loadExportData(): Promise<ExportData> {
       listMetrics(),
       listAllMetricValues(),
       listBooks(),
+      listGoals(),
+      listAllPlanItems(),
     ])
 
-  return { settings, seasons, spheres, tasks, entries, metrics, metricValues, books }
+  return {
+    settings,
+    seasons,
+    spheres,
+    tasks,
+    entries,
+    metrics,
+    metricValues,
+    books,
+    goals,
+    planItems,
+  }
 }

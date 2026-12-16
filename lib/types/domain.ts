@@ -159,3 +159,40 @@ export const bookSchema = z.object({
   updatedAt: z.string(),
 })
 export type Book = z.infer<typeof bookSchema>
+
+/**
+ * Цель: к чему иду. Может опираться на показатель — тогда прогресс берётся из
+ * его замеров (вес 80 кг к июню), а не дублируется.
+ */
+export const goalSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  title: z.string().min(1),
+  why: z.string().nullable(),
+  metricId: z.uuid().nullable(),
+  targetDate: isoDateSchema.nullable(),
+  sortOrder: z.number().int(),
+  doneOn: isoDateSchema.nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  archivedAt: z.string().nullable(),
+})
+export type Goal = z.infer<typeof goalSchema>
+
+/** day — задача на конкретный день, week — шаг недели (date — понедельник). */
+export const planScopeSchema = z.enum(['day', 'week'])
+export type PlanScope = z.infer<typeof planScopeSchema>
+
+export const planItemSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  goalId: z.uuid().nullable(),
+  title: z.string().min(1),
+  scope: planScopeSchema,
+  date: isoDateSchema,
+  doneOn: isoDateSchema.nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  archivedAt: z.string().nullable(),
+})
+export type PlanItem = z.infer<typeof planItemSchema>
