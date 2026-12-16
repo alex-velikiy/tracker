@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { AdhocButton } from '@/app/adhoc-button'
 import { ChecklistRow } from '@/app/checklist-row'
 import { PlanToday } from '@/app/plan/plan-today'
+import { SportToday } from '@/app/sport/sport-today'
 import { Nav } from '@/components/nav'
 import { SphereBar } from '@/components/sphere-bar'
 import { addDaysToDate, currentDate, startOfIsoWeek } from '@/lib/dates/day'
@@ -11,6 +12,7 @@ import { getActiveSeason, listEntriesFrom } from '@/lib/db/entries'
 import { listGoals, listPlanItemsFrom } from '@/lib/db/plan'
 import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
+import { listWorkoutProgram, listWorkoutSetsFrom } from '@/lib/db/training'
 import { todayRows, weekRows } from '@/lib/plan/view'
 import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
 import { seasonBounds } from '@/lib/scoring/season'
@@ -21,6 +23,7 @@ import {
 } from '@/lib/scoring/streak'
 import { xpBySphere } from '@/lib/scoring/xp'
 import { requireUser } from '@/lib/supabase/auth'
+import { workoutFor, workoutProgress } from '@/lib/training/today'
 
 /**
  * Насколько глубоко грузим журнал для серий. Сезон обычно короче, но серия —
@@ -102,11 +105,14 @@ export default async function DashboardPage() {
   const windowStart =
     season && season.startDate < streakWindowStart ? season.startDate : streakWindowStart
 
-  const [entries, goals, planItems] = await Promise.all([
+  const [entries, goals, planItems, program, workoutSets] = await Promise.all([
     season ? listEntriesFrom(windowStart) : Promise.resolve([]),
     listGoals(),
     listPlanItemsFrom(addDaysToDate(startOfIsoWeek(today), -7)),
+    listWorkoutProgram(),
+    listWorkoutSetsFrom(today),
   ])
+  const workout = workoutFor(today, program.days, program.exercises)
   const liveGoals = goals.filter((goal) => goal.archivedAt === null)
   const goalTitle = new Map(goals.map((goal) => [goal.id, goal.title]))
   const seasonEntries = entries.filter((entry) => entry.seasonId === season?.id)
@@ -193,6 +199,12 @@ export default async function DashboardPage() {
         weekRows={weekRows(planItems, today)}
         goalTitle={goalTitle}
         hasGoals={liveGoals.length > 0}
+      />
+
+      <SportToday
+        hasProgram={program.days.some((day) => day.archivedAt === null)}
+        workout={workout}
+        progress={workoutProgress(workout, workoutSets, today)}
       />
 
       <section className="mt-8">

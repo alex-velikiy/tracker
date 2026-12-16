@@ -13,6 +13,9 @@ import {
   type Sphere,
   type Task,
   type UserSettings,
+  type WorkoutDay,
+  type WorkoutExercise,
+  type WorkoutSet,
 } from '@/lib/types/domain'
 
 /**
@@ -32,6 +35,9 @@ type MetricValueRow = Tables['metric_values']['Row']
 type BookRow = Tables['books']['Row']
 type GoalRow = Tables['goals']['Row']
 type PlanItemRow = Tables['plan_items']['Row']
+type WorkoutDayRow = Tables['workout_days']['Row']
+type WorkoutExerciseRow = Tables['workout_exercises']['Row']
+type WorkoutSetRow = Tables['workout_sets']['Row']
 
 export function toSphere(row: SphereRow): Sphere {
   return {
@@ -205,5 +211,42 @@ export function toPlanItem(row: PlanItemRow): PlanItem {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     archivedAt: row.archived_at,
+  }
+}
+
+export function toWorkoutDay(row: WorkoutDayRow): WorkoutDay {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    weekday: row.weekday,
+    title: row.title,
+    sortOrder: row.sort_order,
+    archivedAt: row.archived_at,
+  }
+}
+
+export function toWorkoutExercise(row: WorkoutExerciseRow): WorkoutExercise {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    dayId: row.day_id,
+    name: row.name,
+    sets: row.sets,
+    target: row.target,
+    note: row.note,
+    sortOrder: row.sort_order,
+    archivedAt: row.archived_at,
+  }
+}
+
+/** numeric приходит из PostgREST строкой или числом — toNumberOrNull приводит. */
+export function toWorkoutSet(row: WorkoutSetRow): WorkoutSet {
+  return {
+    id: row.id,
+    exerciseId: row.exercise_id,
+    date: row.date,
+    setNo: row.set_no,
+    value: toNumberOrNull(row.value),
+    done: row.done,
   }
 }

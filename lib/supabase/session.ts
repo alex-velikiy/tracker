@@ -9,8 +9,11 @@ import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
  *
  * /offline обязан быть здесь: service worker кладёт его в кэш при установке,
  * то есть запрашивает ещё до того, как пользователь войдёт.
+ *
+ * /api/health вызывает команда на iPhone без сессии: вход там по личному
+ * ключу, который проверяет база (ingest_health).
  */
-const PUBLIC_PATHS = ['/login', '/auth', '/offline']
+const PUBLIC_PATHS = ['/login', '/auth', '/offline', '/api/health']
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(

@@ -106,7 +106,7 @@ export type UserSettings = z.infer<typeof userSettingsSchema>
  * Цель: targetValue + targetDate — траектория к значению к сроку; только
  * targetValue — дневная норма; ничего — просто наблюдение.
  */
-export const metricSourceSchema = z.enum(['whoop'])
+export const metricSourceSchema = z.enum(['whoop', 'health'])
 export type MetricSource = z.infer<typeof metricSourceSchema>
 
 export const metricSchema = z.object({
@@ -122,7 +122,8 @@ export const metricSchema = z.object({
   targetDate: isoDateSchema.nullable(),
   higherIsBetter: z.boolean(),
   quickEntry: z.boolean(),
-  /** Откуда приходят значения: null — вводятся вручную, 'whoop' — с браслета. */
+  /** Откуда приходят значения: null — вводятся вручную, 'whoop' — с браслета,
+   * 'health' — из Apple Health через команду на iPhone. */
   source: metricSourceSchema.nullable(),
   sourceKey: z.string().nullable(),
   createdAt: z.string(),
@@ -196,3 +197,38 @@ export const planItemSchema = z.object({
   archivedAt: z.string().nullable(),
 })
 export type PlanItem = z.infer<typeof planItemSchema>
+
+/** День программы тренировок: weekday 1 — понедельник … 7 — воскресенье. */
+export const workoutDaySchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  weekday: z.number().int().min(1).max(7),
+  title: z.string().min(1),
+  sortOrder: z.number().int(),
+  archivedAt: z.string().nullable(),
+})
+export type WorkoutDay = z.infer<typeof workoutDaySchema>
+
+export const workoutExerciseSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  dayId: z.uuid(),
+  name: z.string().min(1),
+  sets: z.number().int().min(1).max(10),
+  target: z.string().nullable(),
+  note: z.string().nullable(),
+  sortOrder: z.number().int(),
+  archivedAt: z.string().nullable(),
+})
+export type WorkoutExercise = z.infer<typeof workoutExerciseSchema>
+
+/** Один подход в конкретный день: сколько сделано и стоит ли галочка. */
+export const workoutSetSchema = z.object({
+  id: z.uuid(),
+  exerciseId: z.uuid(),
+  date: isoDateSchema,
+  setNo: z.number().int().min(1).max(10),
+  value: z.number().nullable(),
+  done: z.boolean(),
+})
+export type WorkoutSet = z.infer<typeof workoutSetSchema>

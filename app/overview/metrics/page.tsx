@@ -2,12 +2,15 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { restoreMetric } from '@/app/overview/actions'
+import { HealthPanel } from '@/app/overview/metrics/health-panel'
 import { AddMetric, MetricRow } from '@/app/overview/metrics/metric-row'
 import { WhoopPanel } from '@/app/overview/metrics/whoop-panel'
 import { Nav } from '@/components/nav'
+import { getHealthStatus } from '@/lib/db/health'
 import { listMetrics } from '@/lib/db/metrics'
 import { getUserSettings } from '@/lib/db/spheres'
 import { getWhoopStatus } from '@/lib/db/whoop'
+import { getSiteOrigin } from '@/lib/site-url'
 import { requireUser } from '@/lib/supabase/auth'
 import { whoopConfig } from '@/lib/whoop/config'
 
@@ -24,10 +27,12 @@ export default async function MetricsPage({
   const { whoop: whoopResult } = await searchParams
 
   const configured = whoopConfig() !== null
-  const [metrics, settings, whoopStatus] = await Promise.all([
+  const [metrics, settings, whoopStatus, healthStatus, origin] = await Promise.all([
     listMetrics(),
     getUserSettings(),
     configured ? getWhoopStatus() : Promise.resolve(null),
+    getHealthStatus(),
+    getSiteOrigin(),
   ])
   const active = metrics.filter((metric) => metric.archivedAt === null)
   const archived = metrics.filter((metric) => metric.archivedAt !== null)
@@ -71,6 +76,8 @@ export default async function MetricsPage({
         result={whoopResult}
         timezone={settings?.timezone ?? 'UTC'}
       />
+
+      <HealthPanel status={healthStatus} origin={origin} timezone={settings?.timezone ?? 'UTC'} />
 
       {archived.length > 0 ? (
         <section className="mt-10">

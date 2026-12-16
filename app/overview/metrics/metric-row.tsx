@@ -45,7 +45,9 @@ export function MetricRow({ metric }: { metric: Metric }) {
               {goalLabel(metric)}
               {metric.source === 'whoop'
                 ? ' · из WHOOP'
-                : metric.quickEntry
+                : metric.source === 'health'
+                  ? ' · из Apple Health'
+                  : metric.quickEntry
                   ? ''
                   : ' · не в быстром вводе'}
             </p>

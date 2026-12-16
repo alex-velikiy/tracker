@@ -184,6 +184,27 @@ export type Database = {
         }
         Relationships: []
       }
+      health_tokens: {
+        Row: {
+          created_at: string
+          last_used_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          last_used_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          last_used_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       metric_values: {
         Row: {
           created_at: string
@@ -524,6 +545,117 @@ export type Database = {
         }
         Relationships: []
       }
+      workout_days: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          id: string
+          sort_order: number
+          title: string
+          updated_at: string
+          user_id: string
+          weekday: number
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+          user_id: string
+          weekday: number
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+          weekday?: number
+        }
+        Relationships: []
+      }
+      workout_exercises: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          day_id: string
+          id: string
+          name: string
+          note: string | null
+          sets: number
+          sort_order: number
+          target: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          day_id: string
+          id?: string
+          name: string
+          note?: string | null
+          sets?: number
+          sort_order?: number
+          target?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          day_id?: string
+          id?: string
+          name?: string
+          note?: string | null
+          sets?: number
+          sort_order?: number
+          target?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      workout_sets: {
+        Row: {
+          created_at: string
+          date: string
+          done: boolean
+          exercise_id: string
+          id: string
+          set_no: number
+          updated_at: string
+          user_id: string
+          value: number | null
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          done?: boolean
+          exercise_id: string
+          id?: string
+          set_no: number
+          updated_at?: string
+          user_id: string
+          value?: number | null
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          done?: boolean
+          exercise_id?: string
+          id?: string
+          set_no?: number
+          updated_at?: string
+          user_id?: string
+          value?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -541,6 +673,10 @@ export type Database = {
         Args: { p_length_days: number; p_name: string; p_start_date: string }
         Returns: string
       }
+      ingest_health: {
+        Args: { p_date: string | null; p_token: string; p_values: Json }
+        Returns: number
+      }
       mark_adhoc: {
         Args: { p_date: string; p_task_id: string }
         Returns: undefined
@@ -552,6 +688,10 @@ export type Database = {
           p_task_id: string
         }
         Returns: undefined
+      }
+      replace_workout_program: {
+        Args: { p_days: Json }
+        Returns: number
       }
     }
     Enums: {

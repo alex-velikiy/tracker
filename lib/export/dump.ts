@@ -11,6 +11,9 @@ import type {
   Sphere,
   Task,
   UserSettings,
+  WorkoutDay,
+  WorkoutExercise,
+  WorkoutSet,
 } from '@/lib/types/domain'
 
 /**
@@ -36,6 +39,10 @@ export type ExportDump = {
   /** Цели и пункты плана, включая архив. */
   goals: Goal[]
   planItems: PlanItem[]
+  /** Программа тренировок (включая прошлые версии) и записанные подходы. */
+  workoutDays: WorkoutDay[]
+  workoutExercises: WorkoutExercise[]
+  workoutSets: WorkoutSet[]
 }
 
 export function buildDump(input: {
@@ -50,6 +57,9 @@ export function buildDump(input: {
   books?: readonly Book[]
   goals?: readonly Goal[]
   planItems?: readonly PlanItem[]
+  workoutDays?: readonly WorkoutDay[]
+  workoutExercises?: readonly WorkoutExercise[]
+  workoutSets?: readonly WorkoutSet[]
 }): ExportDump {
   return {
     version: EXPORT_VERSION,
@@ -66,6 +76,9 @@ export function buildDump(input: {
     books: [...(input.books ?? [])],
     goals: [...(input.goals ?? [])],
     planItems: [...(input.planItems ?? [])],
+    workoutDays: [...(input.workoutDays ?? [])],
+    workoutExercises: [...(input.workoutExercises ?? [])],
+    workoutSets: [...(input.workoutSets ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
   }
 }
 
