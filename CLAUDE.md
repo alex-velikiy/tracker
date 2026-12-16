@@ -345,8 +345,11 @@ cursor = last + 1 день
 
 1. Правки в рабочей копии, `npm run dev` для проверки.
 2. `npm run typecheck && npm run lint && npm run test && npm run build` — всё должно быть зелёным.
-3. Если менялась схема: новая миграция в `supabase/migrations/`, затем
-   `npm run db:push` и `npm run db:types`.
+3. Если менялась схема: новая миграция в `supabase/migrations/` и
+   `npm run db:types`. Применять её руками не нужно: при пуше в `main`
+   GitHub Actions (`.github/workflows/migrations.yml`) сам делает
+   `supabase db push`. `npm run db:push` остаётся запасным путём, если
+   workflow упал.
 4. `git commit && git push` — этого достаточно: Vercel связан с GitHub и
    выкатывает `main` автоматически.
 
@@ -361,7 +364,9 @@ cursor = last + 1 день
 **Деплой и база разъезжаются.** `vercel deploy` не трогает БД, `db push` не
 трогает приложение. Изменение, затрагивающее схему, требует обоих шагов, и
 миграцию нужно применять первой — иначе прод обратится к колонке, которой ещё
-нет.
+нет. Workflow миграций и сборка Vercel стартуют от одного пуша
+параллельно; миграция короче сборки, поэтому обычно успевает первой. Если
+сборка всё же опередила её, ошибки исчезнут, как только workflow закончит.
 
 Миграции только добавляются. Уже применённый файл не редактируется: на прод он
 накатан, и правка разойдётся с реальной схемой.
@@ -412,6 +417,9 @@ cursor = last + 1 день
 - **Приложение WHOOP** в WHOOP Developer Dashboard: Redirect URL
   `https://tracker-av-1f35.vercel.app/api/whoop/callback`, ключи — в переменных
   Vercel `WHOOP_CLIENT_ID` и `WHOOP_CLIENT_SECRET` (Production).
+- **Секреты GitHub Actions** для миграций: `SUPABASE_ACCESS_TOKEN`,
+  `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` (Settings → Secrets and
+  variables → Actions).
 
 ### Решения, отличающиеся от первоначального плана
 
