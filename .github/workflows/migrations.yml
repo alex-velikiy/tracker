@@ -18,6 +18,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/**'
+      - '.github/workflows/migrations.yml'
   workflow_dispatch:
 
 # Две миграции подряд не должны идти параллельно.
@@ -52,4 +53,6 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
 
       - name: Применение миграций
-        run: supabase db push
+        # Новые версии CLI по умолчанию смотрят в локальную базу,
+        # поэтому базу проекта указываем явно.
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD"
