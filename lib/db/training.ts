@@ -1,4 +1,5 @@
 import { toWorkoutDay, toWorkoutExercise, toWorkoutSet } from '@/lib/db/mappers'
+import { fetchAllPages } from '@/lib/db/paginate'
 import { createClient } from '@/lib/supabase/server'
 import type { WorkoutDay, WorkoutExercise, WorkoutSet } from '@/lib/types/domain'
 
@@ -26,15 +27,19 @@ export async function listWorkoutProgram(): Promise<{
 
 export async function listWorkoutSetsFrom(fromDate: string): Promise<WorkoutSet[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('workout_sets')
-    .select('*')
-    .gte('date', fromDate)
-    .order('date', { ascending: true })
+  const rows = await fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('workout_sets')
+        .select('*')
+        .gte('date', fromDate)
+        .order('date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    'Не удалось загрузить подходы',
+  )
 
-  if (error) throw new Error(`Не удалось загрузить подходы: ${error.message}`)
-
-  return data.map(toWorkoutSet)
+  return rows.map(toWorkoutSet)
 }
 
 /** Всё — для выгрузки. */

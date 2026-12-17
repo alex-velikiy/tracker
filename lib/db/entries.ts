@@ -1,4 +1,5 @@
 import { toEntry, toSeason } from '@/lib/db/mappers'
+import { fetchAllPages } from '@/lib/db/paginate'
 import { createClient } from '@/lib/supabase/server'
 import type { Entry, Season } from '@/lib/types/domain'
 
@@ -24,12 +25,17 @@ export async function getActiveSeason(): Promise<Season | null> {
  */
 export async function listEntriesFrom(fromDate: string): Promise<Entry[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('entries')
-    .select('*')
-    .gte('date', fromDate)
+  const rows = await fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('entries')
+        .select('*')
+        .gte('date', fromDate)
+        .order('date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    'Не удалось загрузить журнал',
+  )
 
-  if (error) throw new Error(`Не удалось загрузить журнал: ${error.message}`)
-
-  return data.map(toEntry)
+  return rows.map(toEntry)
 }

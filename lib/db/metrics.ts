@@ -1,4 +1,5 @@
 import { toMetric, toMetricValue } from '@/lib/db/mappers'
+import { fetchAllPages } from '@/lib/db/paginate'
 import { createClient } from '@/lib/supabase/server'
 import type { Metric, MetricValue } from '@/lib/types/domain'
 
@@ -20,15 +21,19 @@ export async function listMetrics(): Promise<Metric[]> {
 /** Значения начиная с даты, по возрастанию даты. */
 export async function listMetricValuesFrom(fromDate: string): Promise<MetricValue[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('metric_values')
-    .select('*')
-    .gte('date', fromDate)
-    .order('date', { ascending: true })
+  const rows = await fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('metric_values')
+        .select('*')
+        .gte('date', fromDate)
+        .order('date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    'Не удалось загрузить значения',
+  )
 
-  if (error) throw new Error(`Не удалось загрузить значения: ${error.message}`)
-
-  return data.map(toMetricValue)
+  return rows.map(toMetricValue)
 }
 
 /** Все значения — для выгрузки. */

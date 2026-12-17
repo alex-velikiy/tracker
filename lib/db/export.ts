@@ -6,6 +6,7 @@ import { listSeasons } from '@/lib/db/seasons'
 import { getUserSettings, listSpheres } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { listAllWorkoutSets, listWorkoutProgram } from '@/lib/db/training'
+import { fetchAllPages } from '@/lib/db/paginate'
 import { createClient } from '@/lib/supabase/server'
 import type {
   Book,
@@ -29,14 +30,18 @@ import type {
  */
 async function listAllEntries(): Promise<Entry[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('entries')
-    .select('*')
-    .order('created_at', { ascending: true })
+  const rows = await fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('entries')
+        .select('*')
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    'Не удалось загрузить журнал',
+  )
 
-  if (error) throw new Error(`Не удалось загрузить журнал: ${error.message}`)
-
-  return data.map(toEntry)
+  return rows.map(toEntry)
 }
 
 export type ExportData = {

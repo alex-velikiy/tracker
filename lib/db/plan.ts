@@ -1,4 +1,5 @@
 import { toGoal, toPlanItem } from '@/lib/db/mappers'
+import { fetchAllPages } from '@/lib/db/paginate'
 import { createClient } from '@/lib/supabase/server'
 import type { Goal, PlanItem } from '@/lib/types/domain'
 
@@ -24,29 +25,37 @@ export async function listGoals(): Promise<Goal[]> {
  */
 export async function listPlanItemsFrom(fromDate: string): Promise<PlanItem[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('plan_items')
-    .select('*')
-    .is('archived_at', null)
-    .or(`date.gte.${fromDate},done_on.is.null,done_on.gte.${fromDate}`)
-    .order('date', { ascending: true })
-    .order('created_at', { ascending: true })
+  const rows = await fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('plan_items')
+        .select('*')
+        .is('archived_at', null)
+        .or(`date.gte.${fromDate},done_on.is.null,done_on.gte.${fromDate}`)
+        .order('date', { ascending: true })
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    'Не удалось загрузить план',
+  )
 
-  if (error) throw new Error(`Не удалось загрузить план: ${error.message}`)
-
-  return data.map(toPlanItem)
+  return rows.map(toPlanItem)
 }
 
 /** Всё, включая архив, — для выгрузки. */
 export async function listAllPlanItems(): Promise<PlanItem[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('plan_items')
-    .select('*')
-    .order('date', { ascending: true })
-    .order('created_at', { ascending: true })
+  const rows = await fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('plan_items')
+        .select('*')
+        .order('date', { ascending: true })
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    'Не удалось загрузить план',
+  )
 
-  if (error) throw new Error(`Не удалось загрузить план: ${error.message}`)
-
-  return data.map(toPlanItem)
+  return rows.map(toPlanItem)
 }
