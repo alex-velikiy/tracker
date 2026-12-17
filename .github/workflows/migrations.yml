@@ -54,5 +54,5 @@ jobs:
 
       - name: Применение миграций
         # Новые версии CLI по умолчанию смотрят в локальную базу,
-        # поэтому базу проекта указываем явно.
-        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD"
+        # поэтому базу проекта указываем явно, а --yes подтверждает без вопроса.
+        run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
