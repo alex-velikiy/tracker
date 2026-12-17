@@ -38,7 +38,8 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Версия закреплена: обновление CLI уже раз ломало выкладку.
+          version: 3.7.0
 
       - name: Проверка секретов
         run: |
