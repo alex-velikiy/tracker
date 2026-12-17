@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { AddPlanItem, type GoalOption } from '@/app/plan/add-plan-item'
 import { AddGoal, GoalCard } from '@/app/plan/goal-card'
+import { ImportPlan } from '@/app/plan/import-plan'
 import type { MetricOption } from '@/app/plan/goal-form'
 import { PlanRow } from '@/app/plan/plan-row'
 import { Nav } from '@/components/nav'
@@ -211,6 +212,7 @@ export default async function PlanPage() {
         ) : null}
 
         <AddGoal metrics={metricOptions} />
+        <ImportPlan />
       </section>
 
       {upcoming.length > 0 || nextWeek.length > 0 ? (

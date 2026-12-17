@@ -3,7 +3,7 @@ import type { z } from 'zod'
 /** Состояние формы для useActionState. */
 export type FormState =
   | { status: 'idle' }
-  | { status: 'success' }
+  | { status: 'success'; message?: string }
   | { status: 'error'; message: string; fieldErrors?: Record<string, string> }
 
 export const idleFormState: FormState = { status: 'idle' }

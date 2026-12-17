@@ -4,8 +4,10 @@ import { revalidatePath } from 'next/cache'
 
 import { validationFailed, type FormState } from '@/lib/actions/state'
 import { addDaysToDate, currentDate, type IsoDate } from '@/lib/dates/day'
-import { listGoals } from '@/lib/db/plan'
+import { listMetrics } from '@/lib/db/metrics'
+import { listGoals, listPlanItemsFrom } from '@/lib/db/plan'
 import { getUserSettings } from '@/lib/db/spheres'
+import { IMPORT_LIMITS, parsePlanText, sameTitleKey, type ImportedItem } from '@/lib/plan/import'
 import { postponedDate, weekStartFor } from '@/lib/plan/view'
 import { requireUser } from '@/lib/supabase/auth'
 import { createClient } from '@/lib/supabase/server'
@@ -212,4 +214,130 @@ export async function archivePlanItem(formData: FormData): Promise<void> {
     .eq('id', parsed.data.id)
 
   refresh()
+}
+
+// --- План текстом ----------------------------------------------------------------
+
+/**
+ * Вставка целей и шагов одним текстом. Повторная вставка того же текста ничего
+ * не дублирует: цель с тем же названием переиспользуется, а пункт с тем же
+ * названием на ту же дату пропускается.
+ */
+export async function importPlan(_prev: FormState, formData: FormData): Promise<FormState> {
+  const text = formData.get('plan')
+  if (typeof text !== 'string' || text.trim() === '') {
+    return { status: 'error', message: 'Вставь текст плана' }
+  }
+  if (text.length > 8000) {
+    return { status: 'error', message: 'Текст длиннее 8000 символов, раздели на части' }
+  }
+
+  const today = await userToday()
+  const parsed = parsePlanText(text, today)
+  if (!parsed.ok) return { status: 'error', message: parsed.errors.join('\n') }
+
+  const user = await requireUser()
+  const [goals, metrics, existingItems] = await Promise.all([
+    listGoals(),
+    listMetrics(),
+    listPlanItemsFrom(weekStartFor(today)),
+  ])
+
+  const activeMetrics = metrics.filter((metric) => metric.archivedAt === null)
+  const metricByName = new Map(activeMetrics.map((metric) => [sameTitleKey(metric.name), metric.id]))
+  const unknownMetrics = parsed.goals
+    .map((goal) => goal.metricName)
+    .filter((name): name is string => name !== null && !metricByName.has(sameTitleKey(name)))
+  if (unknownMetrics.length > 0) {
+    const known = activeMetrics.map((metric) => metric.name).join(', ') || 'нет ни одного'
+    return {
+      status: 'error',
+      message: `Нет показателя «${unknownMetrics[0]}». Есть: ${known}. Добавь его в «Обзор → Показатели» или убери строку.`,
+    }
+  }
+
+  const liveGoals = goals.filter((goal) => goal.archivedAt === null)
+  const goalByTitle = new Map(liveGoals.map((goal) => [sameTitleKey(goal.title), goal.id]))
+  const supabase = await createClient()
+
+  // 1. Новые цели — одной вставкой.
+  const newGoals = parsed.goals.filter((goal) => !goalByTitle.has(sameTitleKey(goal.title)))
+  const uniqueNewGoals = [...new Map(newGoals.map((goal) => [sameTitleKey(goal.title), goal])).values()]
+  if (liveGoals.length + uniqueNewGoals.length > 30) {
+    return { status: 'error', message: 'Активных целей будет больше 30 — сначала закрой старые' }
+  }
+
+  if (uniqueNewGoals.length > 0) {
+    const nextOrder = goals.reduce((max, goal) => Math.max(max, goal.sortOrder), -1) + 1
+    const { data, error } = await supabase
+      .from('goals')
+      .insert(
+        uniqueNewGoals.map((goal, index) => ({
+          user_id: user.id,
+          title: goal.title,
+          why: goal.why,
+          target_date: goal.targetDate,
+          metric_id: goal.metricName ? (metricByName.get(sameTitleKey(goal.metricName)) ?? null) : null,
+          sort_order: nextOrder + index,
+        })),
+      )
+      .select('id, title')
+
+    if (error) return { status: 'error', message: `Цели не сохранились: ${error.message}` }
+    for (const row of data) goalByTitle.set(sameTitleKey(row.title), row.id)
+  }
+
+  // 2. Пункты — тоже одной вставкой, без повторов.
+  const itemKey = (title: string, scope: string, date: string) => `${sameTitleKey(title)}|${scope}|${date}`
+  const seen = new Set(
+    existingItems
+      .filter((item) => item.archivedAt === null)
+      .map((item) => itemKey(item.title, item.scope, item.date)),
+  )
+
+  const rows: Array<ImportedItem & { goalId: string | null }> = []
+  const queue: Array<[string | null, ImportedItem[]]> = [
+    ...parsed.goals.map((goal) => [goalByTitle.get(sameTitleKey(goal.title)) ?? null, goal.items] as [string | null, ImportedItem[]]),
+    [null, parsed.looseItems],
+  ]
+  let skipped = 0
+  for (const [goalId, items] of queue) {
+    for (const item of items) {
+      const key = itemKey(item.title, item.scope, item.date)
+      if (seen.has(key)) {
+        skipped += 1
+        continue
+      }
+      seen.add(key)
+      rows.push({ ...item, goalId })
+    }
+  }
+
+  if (rows.length > IMPORT_LIMITS.items) {
+    return { status: 'error', message: `Пунктов не больше ${IMPORT_LIMITS.items} за раз` }
+  }
+
+  if (rows.length > 0) {
+    const { error } = await supabase.from('plan_items').insert(
+      rows.map((row) => ({
+        user_id: user.id,
+        goal_id: row.goalId,
+        title: row.title,
+        scope: row.scope,
+        date: row.date,
+      })),
+    )
+    if (error) {
+      refresh()
+      return {
+        status: 'error',
+        message: `Цели добавлены, а пункты нет: ${error.message}. Вставь текст ещё раз — цели не задвоятся.`,
+      }
+    }
+  }
+
+  refresh()
+  const parts = [`целей: ${uniqueNewGoals.length}`, `пунктов: ${rows.length}`]
+  if (skipped > 0) parts.push(`повторов пропущено: ${skipped}`)
+  return { status: 'success', message: `Добавлено ${parts.join(', ')}.` }
 }
