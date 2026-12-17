@@ -229,6 +229,8 @@ export const workoutSetSchema = z.object({
   date: isoDateSchema,
   setNo: z.number().int().min(1).max(10),
   value: z.number().nullable(),
+  /** Вес снаряда в кг; null — свой вес. */
+  weight: z.number().nullable(),
   done: z.boolean(),
 })
 export type WorkoutSet = z.infer<typeof workoutSetSchema>

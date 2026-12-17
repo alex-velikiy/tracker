@@ -6,29 +6,35 @@ import { saveSet } from '@/app/sport/actions'
 import { idleFormState } from '@/lib/actions/state'
 
 /**
- * Один подход: сколько сделал и галочка. Галочка сохраняет число; если
- * подход уже отмечен и число не меняли — снимает отметку. Enter в поле —
- * то же, что галочка.
+ * Один подход: сколько сделал, с каким весом и галочка. Галочка сохраняет
+ * числа; если подход уже отмечен и ничего не меняли — снимает отметку. Enter
+ * в поле — то же, что галочка. Пустой вес — свой вес.
  */
 export function SetCell({
   exerciseId,
   date,
   setNo,
   value,
+  weight,
   done,
   placeholder,
+  weightPlaceholder,
 }: {
   exerciseId: string
   date: string
   setNo: number
   value: number | null
+  weight: number | null
   done: boolean
   placeholder?: string
+  weightPlaceholder?: string
 }) {
   const saved = value === null ? '' : String(value)
+  const savedWeight = weight === null ? '' : String(weight)
   const [input, setInput] = useState(saved)
+  const [weightInput, setWeightInput] = useState(savedWeight)
   const [state, formAction, pending] = useActionState(saveSet, idleFormState)
-  const nextDone = done && input === saved ? '0' : '1'
+  const nextDone = done && input === saved && weightInput === savedWeight ? '0' : '1'
 
   return (
     <form action={formAction} className="flex flex-col items-center gap-1">
@@ -47,6 +53,19 @@ export function SetCell({
         onChange={(event) => setInput(event.target.value)}
         className="w-12 rounded-md border border-slate-300 bg-white px-1 py-1 text-center text-sm text-slate-900 outline-none placeholder:text-slate-300 focus:border-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-600 dark:focus:border-slate-300"
       />
+      <label className="flex items-center gap-0.5 text-[10px] text-slate-400 dark:text-slate-500">
+        <input
+          name="weight"
+          inputMode="decimal"
+          autoComplete="off"
+          value={weightInput}
+          placeholder={weightPlaceholder ?? '–'}
+          aria-label={`Подход ${setNo}: вес в кг`}
+          onChange={(event) => setWeightInput(event.target.value)}
+          className="w-9 rounded border border-slate-200 bg-white px-0.5 py-0.5 text-center text-xs text-slate-700 outline-none placeholder:text-slate-300 focus:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-600 dark:focus:border-slate-300"
+        />
+        кг
+      </label>
       <button
         type="submit"
         disabled={pending}

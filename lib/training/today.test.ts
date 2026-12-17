@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  formatSetResults,
   isoWeekday,
   lastResult,
   setCells,
@@ -28,7 +29,7 @@ const exercises = [pullups, pushups, squats, oldPullups]
 let counter = 100
 function set(partial: Pick<WorkoutSet, 'exerciseId' | 'date' | 'setNo'> & Partial<WorkoutSet>): WorkoutSet {
   counter += 1
-  return { id: id(counter), value: null, done: true, ...partial }
+  return { id: id(counter), value: null, weight: null, done: true, ...partial }
 }
 
 describe('isoWeekday', () => {
@@ -59,9 +60,9 @@ describe('setCells и workoutProgress', () => {
 
   it('пустые подходы заполняются', () => {
     expect(setCells(pullups, sets, '2026-12-14')).toEqual([
-      { setNo: 1, value: 7, done: true },
-      { setNo: 2, value: 6, done: false },
-      { setNo: 3, value: null, done: false },
+      { setNo: 1, value: 7, weight: null, done: true },
+      { setNo: 2, value: 6, weight: null, done: false },
+      { setNo: 3, value: null, weight: null, done: false },
     ])
   })
 
@@ -80,7 +81,11 @@ describe('lastResult', () => {
       set({ exerciseId: pullups.id, date: '2026-11-30', setNo: 1, value: 4 }),
       set({ exerciseId: pullups.id, date: '2026-12-14', setNo: 1, value: 8 }),
     ]
-    expect(lastResult(pullups, exercises, sets, '2026-12-14')).toEqual({ date: '2026-12-07', values: [6, 5] })
+    expect(lastResult(pullups, exercises, sets, '2026-12-14')).toEqual({
+      date: '2026-12-07',
+      values: [6, 5],
+      weights: [null, null],
+    })
   })
 
   it('нет истории — null', () => {
@@ -103,5 +108,17 @@ describe('weekSummary', () => {
     const later = weekSummary('2026-12-18', days, exercises, [])
     expect(later[0].state).toBe('missed')
     expect(later[2].state).toBe('missed')
+  })
+})
+
+describe('formatSetResults', () => {
+  it('без веса — только повторы', () => {
+    expect(formatSetResults([7, 6, null], [null, null, null])).toBe('7, 6, ✓')
+  })
+  it('один вес на все подходы пишется один раз', () => {
+    expect(formatSetResults([10, 9, 8], [16, 16, 16])).toBe('10, 9, 8 · 16 кг')
+  })
+  it('разный вес — у каждого подхода свой', () => {
+    expect(formatSetResults([10, 9, 8], [16, 17.5, null])).toBe('10 по 16 кг, 9 по 17,5 кг, 8')
   })
 })

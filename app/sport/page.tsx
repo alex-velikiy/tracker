@@ -11,6 +11,7 @@ import { formatLongDate } from '@/lib/format/date'
 import { requireUser } from '@/lib/supabase/auth'
 import { formatProgram, WEEKDAY_LONG, WEEKDAY_SHORT } from '@/lib/training/program'
 import {
+  formatSetResults,
   isoWeekday,
   lastResult,
   setCells,
@@ -45,10 +46,6 @@ const STATE_LABEL: Record<WeekDayState, string> = {
   today: 'сегодня',
   upcoming: 'впереди',
   rest: 'отдых',
-}
-
-function formatValues(values: readonly (number | null)[]): string {
-  return values.map((value) => (value === null ? '✓' : String(value))).join(', ')
 }
 
 export default async function SportPage({
@@ -169,12 +166,18 @@ export default async function SportPage({
                         <div className="mt-3 flex flex-wrap gap-3">
                           {cells.map((cell) => (
                             <SetCell
-                              key={`${exercise.id}-${cell.setNo}-${cell.value ?? ''}-${cell.done}`}
+                              key={`${exercise.id}-${cell.setNo}-${cell.value ?? ''}-${cell.weight ?? ''}-${cell.done}`}
                               exerciseId={exercise.id}
                               date={date}
                               setNo={cell.setNo}
                               value={cell.value}
+                              weight={cell.weight}
                               done={cell.done}
+                              weightPlaceholder={
+                                last?.weights[cell.setNo - 1] != null
+                                  ? String(last.weights[cell.setNo - 1])
+                                  : undefined
+                              }
                               placeholder={
                                 last?.values[cell.setNo - 1] != null
                                   ? String(last.values[cell.setNo - 1])
@@ -185,7 +188,7 @@ export default async function SportPage({
                         </div>
                         {last ? (
                           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                            В прошлый раз ({formatLongDate(last.date)}): {formatValues(last.values)}
+                            В прошлый раз ({formatLongDate(last.date)}): {formatSetResults(last.values, last.weights)}
                           </p>
                         ) : null}
                       </li>

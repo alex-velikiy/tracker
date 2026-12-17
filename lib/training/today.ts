@@ -1,4 +1,5 @@
 import { addDaysToDate, startOfIsoWeek, type IsoDate } from '@/lib/dates/day'
+import { formatNumber } from '@/lib/format/number'
 import type { WorkoutDay, WorkoutExercise, WorkoutSet } from '@/lib/types/domain'
 
 /**
@@ -37,7 +38,7 @@ export function workoutFor(
   }
 }
 
-export type SetCell = { setNo: number; value: number | null; done: boolean }
+export type SetCell = { setNo: number; value: number | null; weight: number | null; done: boolean }
 
 /** Подходы упражнения за день, по порядку; не начатые — пустые. */
 export function setCells(
@@ -50,7 +51,12 @@ export function setCells(
     const found = sets.find(
       (entry) => entry.exerciseId === exercise.id && entry.date === date && entry.setNo === setNo,
     )
-    return { setNo, value: found?.value ?? null, done: found?.done ?? false }
+    return {
+      setNo,
+      value: found?.value ?? null,
+      weight: found?.weight ?? null,
+      done: found?.done ?? false,
+    }
   })
 }
 
@@ -85,7 +91,7 @@ export function lastResult(
   allExercises: readonly WorkoutExercise[],
   sets: readonly WorkoutSet[],
   before: IsoDate,
-): { date: IsoDate; values: (number | null)[] } | null {
+): { date: IsoDate; values: (number | null)[]; weights: (number | null)[] } | null {
   const name = normalizeName(exercise.name)
   const ids = new Set(
     allExercises.filter((entry) => normalizeName(entry.name) === name).map((entry) => entry.id),
@@ -100,12 +106,15 @@ export function lastResult(
   const date = relevant.reduce((latest, entry) => (entry.date > latest ? entry.date : latest), '')
   // В один день одно упражнение может встретиться дважды — берём один id
   const firstId = relevant.find((entry) => entry.date === date)?.exerciseId
-  const values = relevant
+  const daySets = relevant
     .filter((entry) => entry.date === date && entry.exerciseId === firstId)
     .sort((a, b) => a.setNo - b.setNo)
-    .map((entry) => entry.value)
 
-  return { date, values }
+  return {
+    date,
+    values: daySets.map((entry) => entry.value),
+    weights: daySets.map((entry) => entry.weight),
+  }
 }
 
 export type WeekDayState = 'done' | 'partial' | 'missed' | 'today' | 'upcoming' | 'rest'
@@ -148,4 +157,28 @@ export function weekSummary(
 
     return { date, weekday: index + 1, title: workout.day.title, state }
   })
+}
+
+/**
+ * Прошлый результат одной строкой: «7, 6, ✓», с одним весом на все подходы —
+ * «10, 9, 8 · 16 кг», с разным — «10 по 16 кг, 9 по 18 кг».
+ */
+export function formatSetResults(
+  values: readonly (number | null)[],
+  weights: readonly (number | null)[],
+): string {
+  const reps = values.map((value) => (value === null ? '✓' : formatNumber(value)))
+  const known = weights.filter((weight): weight is number => weight !== null)
+
+  if (known.length === 0) return reps.join(', ')
+
+  const same = known.length === weights.length && known.every((weight) => weight === known[0])
+  if (same) return `${reps.join(', ')} · ${formatNumber(known[0])} кг`
+
+  return reps
+    .map((rep, index) => {
+      const weight = weights[index] ?? null
+      return weight === null ? rep : `${rep} по ${formatNumber(weight)} кг`
+    })
+    .join(', ')
 }

@@ -247,6 +247,7 @@ export function toWorkoutSet(row: WorkoutSetRow): WorkoutSet {
     date: row.date,
     setNo: row.set_no,
     value: toNumberOrNull(row.value),
+    weight: toNumberOrNull(row.weight),
     done: row.done,
   }
 }
