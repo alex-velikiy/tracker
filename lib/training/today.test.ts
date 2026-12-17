@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatSetResults,
   isoWeekday,
+  lastHint,
   lastResult,
   setCells,
   weekSummary,
@@ -83,6 +84,7 @@ describe('lastResult', () => {
     ]
     expect(lastResult(pullups, exercises, sets, '2026-12-14')).toEqual({
       date: '2026-12-07',
+      setNos: [1, 2],
       values: [6, 5],
       weights: [null, null],
     })
@@ -120,5 +122,17 @@ describe('formatSetResults', () => {
   })
   it('разный вес — у каждого подхода свой', () => {
     expect(formatSetResults([10, 9, 8], [16, 17.5, null])).toBe('10 по 16 кг, 9 по 17,5 кг, 8')
+  })
+})
+
+describe('lastHint', () => {
+  const last = { setNos: [1, 3], values: [10, 8], weights: [16, null] }
+  it('ищет по номеру подхода', () => {
+    expect(lastHint(last, 1)).toEqual({ value: 10, weight: 16 })
+    expect(lastHint(last, 3)).toEqual({ value: 8, weight: 16 })
+    expect(lastHint(last, 2)).toEqual({ value: null, weight: 16 })
+  })
+  it('без прошлого раза — пусто', () => {
+    expect(lastHint(null, 1)).toEqual({ value: null, weight: null })
   })
 })

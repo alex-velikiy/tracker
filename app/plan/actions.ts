@@ -7,7 +7,7 @@ import { addDaysToDate, currentDate, type IsoDate } from '@/lib/dates/day'
 import { listMetrics } from '@/lib/db/metrics'
 import { listGoals, listPlanItemsFrom } from '@/lib/db/plan'
 import { getUserSettings } from '@/lib/db/spheres'
-import { IMPORT_LIMITS, parsePlanText, sameTitleKey, type ImportedItem } from '@/lib/plan/import'
+import { parsePlanText, sameTitleKey, type ImportedItem } from '@/lib/plan/import'
 import { postponedDate, weekStartFor } from '@/lib/plan/view'
 import { requireUser } from '@/lib/supabase/auth'
 import { createClient } from '@/lib/supabase/server'
@@ -256,7 +256,8 @@ export async function importPlan(_prev: FormState, formData: FormData): Promise<
     }
   }
 
-  const liveGoals = goals.filter((goal) => goal.archivedAt === null)
+  // Достигнутые цели не переиспользуем: новые шаги к ним не цепляются.
+  const liveGoals = goals.filter((goal) => goal.archivedAt === null && goal.doneOn === null)
   const goalByTitle = new Map(liveGoals.map((goal) => [sameTitleKey(goal.title), goal.id]))
   const supabase = await createClient()
 
@@ -289,10 +290,18 @@ export async function importPlan(_prev: FormState, formData: FormData): Promise<
 
   // 2. Пункты — тоже одной вставкой, без повторов.
   const itemKey = (title: string, scope: string, date: string) => `${sameTitleKey(title)}|${scope}|${date}`
+  // Невыполненные пункты из прошлого на экране переезжают на сегодня или эту
+  // неделю — сравниваем по той дате, где их видно, иначе вставка завтра задвоит.
+  const thisWeek = weekStartFor(today)
+  const shownDate = (item: (typeof existingItems)[number]) => {
+    if (item.doneOn !== null) return item.date
+    const anchor = item.scope === 'week' ? thisWeek : today
+    return item.date < anchor ? anchor : item.date
+  }
   const seen = new Set(
     existingItems
       .filter((item) => item.archivedAt === null)
-      .map((item) => itemKey(item.title, item.scope, item.date)),
+      .map((item) => itemKey(item.title, item.scope, shownDate(item))),
   )
 
   const rows: Array<ImportedItem & { goalId: string | null }> = []
@@ -311,10 +320,6 @@ export async function importPlan(_prev: FormState, formData: FormData): Promise<
       seen.add(key)
       rows.push({ ...item, goalId })
     }
-  }
-
-  if (rows.length > IMPORT_LIMITS.items) {
-    return { status: 'error', message: `Пунктов не больше ${IMPORT_LIMITS.items} за раз` }
   }
 
   if (rows.length > 0) {

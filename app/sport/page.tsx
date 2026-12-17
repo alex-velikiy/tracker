@@ -13,6 +13,7 @@ import { formatProgram, WEEKDAY_LONG, WEEKDAY_SHORT } from '@/lib/training/progr
 import {
   formatSetResults,
   isoWeekday,
+  lastHint,
   lastResult,
   setCells,
   weekSummary,
@@ -164,27 +165,22 @@ export default async function SportPage({
                           </p>
                         ) : null}
                         <div className="mt-3 flex flex-wrap gap-3">
-                          {cells.map((cell) => (
-                            <SetCell
-                              key={`${exercise.id}-${cell.setNo}-${cell.value ?? ''}-${cell.weight ?? ''}-${cell.done}`}
-                              exerciseId={exercise.id}
-                              date={date}
-                              setNo={cell.setNo}
-                              value={cell.value}
-                              weight={cell.weight}
-                              done={cell.done}
-                              weightPlaceholder={
-                                last?.weights[cell.setNo - 1] != null
-                                  ? String(last.weights[cell.setNo - 1])
-                                  : undefined
-                              }
-                              placeholder={
-                                last?.values[cell.setNo - 1] != null
-                                  ? String(last.values[cell.setNo - 1])
-                                  : undefined
-                              }
-                            />
-                          ))}
+                          {cells.map((cell) => {
+                            const hint = lastHint(last, cell.setNo)
+                            return (
+                              <SetCell
+                                key={`${exercise.id}-${cell.setNo}-${cell.value ?? ''}-${cell.weight ?? ''}-${cell.done}`}
+                                exerciseId={exercise.id}
+                                date={date}
+                                setNo={cell.setNo}
+                                value={cell.value}
+                                weight={cell.weight}
+                                done={cell.done}
+                                lastWeight={hint.weight}
+                                placeholder={hint.value === null ? undefined : String(hint.value)}
+                              />
+                            )
+                          })}
                         </div>
                         {last ? (
                           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">

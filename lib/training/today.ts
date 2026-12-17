@@ -91,7 +91,12 @@ export function lastResult(
   allExercises: readonly WorkoutExercise[],
   sets: readonly WorkoutSet[],
   before: IsoDate,
-): { date: IsoDate; values: (number | null)[]; weights: (number | null)[] } | null {
+): {
+  date: IsoDate
+  setNos: number[]
+  values: (number | null)[]
+  weights: (number | null)[]
+} | null {
   const name = normalizeName(exercise.name)
   const ids = new Set(
     allExercises.filter((entry) => normalizeName(entry.name) === name).map((entry) => entry.id),
@@ -112,6 +117,7 @@ export function lastResult(
 
   return {
     date,
+    setNos: daySets.map((entry) => entry.setNo),
     values: daySets.map((entry) => entry.value),
     weights: daySets.map((entry) => entry.weight),
   }
@@ -181,4 +187,21 @@ export function formatSetResults(
       return weight === null ? rep : `${rep} по ${formatNumber(weight)} кг`
     })
     .join(', ')
+}
+
+/**
+ * Подсказка для подхода из прошлого раза — по номеру подхода, а не по позиции:
+ * если прошлый раз второй подход пропустили, третий не съезжает. Вес, если для
+ * этого номера его нет, берём последний известный за тот день — гантели те же.
+ */
+export function lastHint(
+  last: { setNos: readonly number[]; values: readonly (number | null)[]; weights: readonly (number | null)[] } | null,
+  setNo: number,
+): { value: number | null; weight: number | null } {
+  if (last === null) return { value: null, weight: null }
+  const index = last.setNos.indexOf(setNo)
+  const value = index === -1 ? null : (last.values[index] ?? null)
+  const own = index === -1 ? null : (last.weights[index] ?? null)
+  const known = last.weights.filter((weight): weight is number => weight !== null)
+  return { value, weight: own ?? known.at(-1) ?? null }
 }

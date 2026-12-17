@@ -51,7 +51,8 @@ export async function saveSet(_prev: FormState, formData: FormData): Promise<For
     date: formData.get('date'),
     setNo: formData.get('setNo'),
     value: formData.get('value') ?? '',
-    weight: formData.get('weight') ?? '',
+    // Старая версия страницы поля веса не присылает — тогда вес не трогаем.
+    weight: formData.has('weight') ? formData.get('weight') : '',
     done: formData.get('done'),
   })
   if (!parsed.success) return validationFailed(parsed.error)
@@ -70,7 +71,7 @@ export async function saveSet(_prev: FormState, formData: FormData): Promise<For
       date: parsed.data.date,
       set_no: parsed.data.setNo,
       value: parsed.data.value,
-      weight: parsed.data.weight,
+      ...(formData.has('weight') ? { weight: parsed.data.weight } : {}),
       done: parsed.data.done,
     },
     { onConflict: 'exercise_id,date,set_no' },

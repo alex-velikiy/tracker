@@ -8,7 +8,8 @@ import { idleFormState } from '@/lib/actions/state'
 /**
  * Один подход: сколько сделал, с каким весом и галочка. Галочка сохраняет
  * числа; если подход уже отмечен и ничего не меняли — снимает отметку. Enter
- * в поле — то же, что галочка. Пустой вес — свой вес.
+ * в поле — то же, что галочка. Пустой вес — свой вес; в пустой подход
+ * подставляется вес прошлого раза.
  */
 export function SetCell({
   exerciseId,
@@ -18,7 +19,7 @@ export function SetCell({
   weight,
   done,
   placeholder,
-  weightPlaceholder,
+  lastWeight = null,
 }: {
   exerciseId: string
   date: string
@@ -27,12 +28,17 @@ export function SetCell({
   weight: number | null
   done: boolean
   placeholder?: string
-  weightPlaceholder?: string
+  lastWeight?: number | null
 }) {
   const saved = value === null ? '' : String(value)
   const savedWeight = weight === null ? '' : String(weight)
   const [input, setInput] = useState(saved)
-  const [weightInput, setWeightInput] = useState(savedWeight)
+  // Пустой подход сразу получает вес прошлого раза: гантели обычно те же.
+  // Для работы со своим весом поле можно очистить.
+  const untouched = value === null && weight === null && !done
+  const [weightInput, setWeightInput] = useState(
+    untouched && lastWeight !== null ? String(lastWeight) : savedWeight,
+  )
   const [state, formAction, pending] = useActionState(saveSet, idleFormState)
   const nextDone = done && input === saved && weightInput === savedWeight ? '0' : '1'
 
@@ -59,7 +65,7 @@ export function SetCell({
           inputMode="decimal"
           autoComplete="off"
           value={weightInput}
-          placeholder={weightPlaceholder ?? '–'}
+          placeholder="–"
           aria-label={`Подход ${setNo}: вес в кг`}
           onChange={(event) => setWeightInput(event.target.value)}
           className="w-9 rounded border border-slate-200 bg-white px-0.5 py-0.5 text-center text-xs text-slate-700 outline-none placeholder:text-slate-300 focus:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-600 dark:focus:border-slate-300"
