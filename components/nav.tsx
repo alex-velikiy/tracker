@@ -17,8 +17,9 @@ const LINKS = [
 
 export function Nav({ current }: { current: string }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
-      <nav className="flex flex-wrap gap-1">
+    <header className="flex items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+      {/* На телефоне — одна строка с прокруткой, чтобы чек-лист оставался на первом экране. */}
+      <nav className="-mx-1 flex min-w-0 flex-1 gap-1 overflow-x-auto whitespace-nowrap px-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
         {LINKS.map((link) => {
           const isCurrent = link.href === current
           return (
@@ -38,7 +39,7 @@ export function Nav({ current }: { current: string }) {
         })}
       </nav>
 
-      <form action={signOut}>
+      <form action={signOut} className="shrink-0">
         <button
           type="submit"
           className="rounded-lg px-3 py-2 text-sm text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"

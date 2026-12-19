@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 
 import { saveProgram } from '@/app/sport/actions'
 import { SubmitButton, TextArea } from '@/components/ui/form'
@@ -20,13 +20,17 @@ const EXAMPLE = `Пн — Верх тела
  */
 export function ProgramForm({ text }: { text: string }) {
   const [state, formAction] = useActionState(saveProgram, idleFormState)
+  // Поле управляемое: React сбрасывает обычные поля формы после каждого
+  // действия, и при ошибке набранный текст пропал бы.
+  const [value, setValue] = useState(text)
 
   return (
     <form action={formAction} className="space-y-3">
       <TextArea
         name="program"
         rows={text === '' ? 8 : Math.min(30, text.split('\n').length + 2)}
-        defaultValue={text}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
         placeholder={EXAMPLE}
         spellCheck={false}
         aria-label="Программа тренировок"

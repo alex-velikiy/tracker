@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useOptimistic } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { clearDaily, markDaily } from '@/app/actions'
@@ -11,13 +11,13 @@ import type { StreakInfo } from '@/lib/scoring/streak'
 import type { Sphere, Task } from '@/lib/types/domain'
 import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
-function ClearButton() {
+function ClearButton({ busy }: { busy: boolean }) {
   const { pending } = useFormStatus()
 
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || busy}
       className="rounded-lg px-2.5 py-2.5 text-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
     >
       Снять
@@ -30,11 +30,13 @@ function MarkButton({
   detail,
   isActive,
   tone,
+  busy,
 }: {
   label: string
   detail: string
   isActive: boolean
   tone: 'full' | 'min'
+  busy: boolean
 }) {
   const { pending } = useFormStatus()
 
@@ -49,7 +51,7 @@ function MarkButton({
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || busy}
       aria-pressed={isActive}
       className={`flex-1 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors disabled:opacity-60 ${
         isActive ? activeStyles : idleStyles
@@ -74,13 +76,28 @@ export function ChecklistRow({
   streak: StreakInfo
   rest: { limit: number; used: number; left: number }
 }) {
-  const [state, formAction] = useActionState(markDaily, idleFormState)
-  const [clearState, clearAction] = useActionState(clearDaily, idleFormState)
+  const [state, markAction, markPending] = useActionState(markDaily, idleFormState)
+  const [clearState, clearAction, clearPending] = useActionState(clearDaily, idleFormState)
+  // Отметка видна сразу по нажатию, не дожидаясь, пока сервер пересоберёт
+  // главную. Если сервер ответит ошибкой, строка вернётся к прежнему виду.
+  const [shown, setShown] = useOptimistic(status)
+  const busy = markPending || clearPending
 
-  const isMissed = status === 'missed'
+  function mark(formData: FormData) {
+    const next = formData.get('status')
+    if (next === 'full' || next === 'min') setShown(next)
+    markAction(formData)
+  }
+
+  function clear(formData: FormData) {
+    setShown(undefined)
+    clearAction(formData)
+  }
+
+  const isMissed = shown === 'missed'
   // Вчера пропуск, сегодня ещё не отмечено — подсвечиваем карточку.
-  const atRisk = !isMarked(status) && status !== 'missed' && status !== 'rest' && streak.missedInRow > 0
-  const isRest = status === 'rest'
+  const atRisk = !isMarked(shown) && shown !== 'missed' && shown !== 'rest' && streak.missedInRow > 0
+  const isRest = shown === 'rest'
   const error =
     state.status === 'error'
       ? state.message
@@ -153,34 +170,36 @@ export function ChecklistRow({
       </div>
 
       <div className="mt-3 flex gap-2">
-        <form action={formAction} className="flex flex-1">
+        <form action={mark} className="flex flex-1">
           <input type="hidden" name="taskId" value={task.id} />
           <input type="hidden" name="status" value="full" />
           <MarkButton
             label="Сделал"
             detail={`+${task.xpFull}`}
-            isActive={status === 'full'}
+            isActive={shown === 'full'}
             tone="full"
+            busy={busy}
           />
         </form>
 
         {task.xpMin !== null ? (
-          <form action={formAction} className="flex flex-1">
+          <form action={mark} className="flex flex-1">
             <input type="hidden" name="taskId" value={task.id} />
             <input type="hidden" name="status" value="min" />
             <MarkButton
               label="Минимум"
               detail={`+${task.xpMin}`}
-              isActive={status === 'min'}
+              isActive={shown === 'min'}
               tone="min"
+              busy={busy}
             />
           </form>
         ) : null}
 
-        {isMarked(status) ? (
-          <form action={clearAction}>
+        {isMarked(shown) ? (
+          <form action={clear}>
             <input type="hidden" name="taskId" value={task.id} />
-            <ClearButton />
+            <ClearButton busy={busy} />
           </form>
         ) : null}
       </div>

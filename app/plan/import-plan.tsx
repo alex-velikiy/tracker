@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 
 import { importPlan } from '@/app/plan/actions'
 import { SubmitButton, TextArea } from '@/components/ui/form'
@@ -22,6 +22,9 @@ const EXAMPLE = `Цель: Вес 80 кг
  */
 export function ImportPlan() {
   const [state, formAction] = useActionState(importPlan, idleFormState)
+  // Поле управляемое: React сбрасывает обычные поля формы после каждого
+  // действия, и при ошибке набранный текст пропал бы.
+  const [value, setValue] = useState('')
 
   return (
     <details className="rounded-xl border border-dashed border-slate-300 p-4 dark:border-slate-700">
@@ -31,6 +34,8 @@ export function ImportPlan() {
       <form action={formAction} className="mt-3 space-y-3">
         <TextArea
           name="plan"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
           rows={10}
           placeholder={EXAMPLE}
           spellCheck={false}

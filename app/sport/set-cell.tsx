@@ -57,7 +57,7 @@ export function SetCell({
         placeholder={placeholder}
         aria-label={`Подход ${setNo}: сколько сделал`}
         onChange={(event) => setInput(event.target.value)}
-        className="w-12 rounded-md border border-slate-300 bg-white px-1 py-1 text-center text-sm text-slate-900 outline-none placeholder:text-slate-300 focus:border-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-600 dark:focus:border-slate-300"
+        className="w-14 rounded-md border border-slate-300 bg-white px-1 py-1.5 text-center text-base text-slate-900 outline-none placeholder:text-slate-300 focus:border-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-600 dark:focus:border-slate-300"
       />
       <label className="flex items-center gap-0.5 text-[10px] text-slate-400 dark:text-slate-500">
         <input
@@ -68,7 +68,7 @@ export function SetCell({
           placeholder="–"
           aria-label={`Подход ${setNo}: вес в кг`}
           onChange={(event) => setWeightInput(event.target.value)}
-          className="w-9 rounded border border-slate-200 bg-white px-0.5 py-0.5 text-center text-xs text-slate-700 outline-none placeholder:text-slate-300 focus:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-600 dark:focus:border-slate-300"
+          className="w-12 rounded border border-slate-200 bg-white px-0.5 py-1 text-center text-base text-slate-700 outline-none placeholder:text-slate-300 focus:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-600 dark:focus:border-slate-300"
         />
         кг
       </label>

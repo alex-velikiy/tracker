@@ -68,7 +68,7 @@ export function QuickEntry({
             name="date"
             defaultValue={today}
             max={today}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-300"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none sm:text-sm focus:border-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-300"
           />
         </label>
         <SubmitButton pendingLabel="Сохраняем…">Сохранить</SubmitButton>

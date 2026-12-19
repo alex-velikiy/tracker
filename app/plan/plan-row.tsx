@@ -15,7 +15,7 @@ function CheckButton({ done }: { done: boolean }) {
       disabled={pending}
       aria-pressed={done}
       aria-label={done ? 'Снять отметку' : 'Отметить сделанным'}
-      className={`flex size-7 shrink-0 items-center justify-center rounded-lg border text-sm transition-colors disabled:opacity-60 ${
+      className={`flex size-9 shrink-0 items-center justify-center rounded-lg border text-sm transition-colors disabled:opacity-60 ${
         done
           ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
           : 'border-slate-300 text-transparent hover:border-emerald-500 hover:text-emerald-500 dark:border-slate-600'
@@ -33,7 +33,7 @@ function SmallButton({ children }: { children: React.ReactNode }) {
     <button
       type="submit"
       disabled={pending}
-      className="rounded-md px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+      className="rounded-md px-2.5 py-2 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
     >
       {children}
     </button>
@@ -74,7 +74,7 @@ export function PlanRow({
         <CheckButton done={done} />
       </form>
 
-      <div className="min-w-0 flex-1 pt-1">
+      <div className="min-w-0 flex-1 pt-1.5">
         <p
           className={`text-sm ${
             done
