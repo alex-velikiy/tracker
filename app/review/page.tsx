@@ -95,9 +95,13 @@ export default async function ReviewPage() {
     summary.workouts.planned > 0
       ? `Тренировки: ${summary.workouts.done} из ${summary.workouts.planned}${summary.workouts.partial > 0 ? `, ещё ${summary.workouts.partial} не до конца` : ''}`
       : 'Тренировки: программы на эту неделю не было',
-    summary.weight
-      ? `Вес: ${formatNumber(summary.weight.first)} → ${formatNumber(summary.weight.last)} кг (${formatSigned(summary.weight.last - summary.weight.first)})`
-      : 'Вес: замеров за неделю нет',
+    ...(weightMetric
+      ? [
+          summary.weight
+            ? `${weightMetric.name}: ${formatNumber(summary.weight.first)} → ${formatNumber(summary.weight.last)}${weightMetric.unit ? ` ${weightMetric.unit}` : ''} (${formatSigned(summary.weight.last - summary.weight.first)})`
+            : `${weightMetric.name}: замеров за неделю нет`,
+        ]
+      : []),
   ]
 
   return (
@@ -106,7 +110,10 @@ export default async function ReviewPage() {
 
       <section className="mt-8">
         <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-50">Разбор недели</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{weekLabel(weekStart, year)}</p>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          {weekLabel(weekStart, year)}
+          {current ? ' · разбор сохранён, можно дополнить' : ''}
+        </p>
 
         <ul className="mt-4 space-y-1.5 rounded-xl border border-slate-200 p-4 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-200">
           {lines.map((line) => (

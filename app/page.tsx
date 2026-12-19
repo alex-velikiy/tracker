@@ -13,11 +13,13 @@ import { closeDaysIfNeeded, type ClosingResult } from '@/lib/db/day-closing'
 import { getActiveSeason, listEntriesFrom } from '@/lib/db/entries'
 import { listMetrics, listMetricValuesFor } from '@/lib/db/metrics'
 import { listGoals, listPlanItemsFrom } from '@/lib/db/plan'
+import { listWeeklyReviews } from '@/lib/db/review'
 import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { listWorkoutProgram, listWorkoutSetsFrom } from '@/lib/db/training'
 import { findWeightMetric, overallLevel, pickMainTask } from '@/lib/home/focus'
 import { todayRows, weekRows } from '@/lib/plan/view'
+import { reviewReminder, weekFocus } from '@/lib/review/summary'
 import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
 import { seasonBounds } from '@/lib/scoring/season'
 import {
@@ -27,7 +29,7 @@ import {
 } from '@/lib/scoring/streak'
 import { sphereProgress, sumXp, xpBySphere } from '@/lib/scoring/xp'
 import { requireUser } from '@/lib/supabase/auth'
-import { isoWeekday, workoutFor, workoutProgress } from '@/lib/training/today'
+import { workoutFor, workoutProgress } from '@/lib/training/today'
 
 /**
  * Насколько глубоко грузим журнал для серий. Сезон обычно короче, но серия —
@@ -112,7 +114,7 @@ export default async function DashboardPage() {
   const windowStart =
     season && season.startDate < streakWindowStart ? season.startDate : streakWindowStart
 
-  const [entries, goals, planItems, program, workoutSets, weight] = await Promise.all([
+  const [entries, goals, planItems, program, workoutSets, weight, reviews] = await Promise.all([
     season ? listEntriesFrom(windowStart) : Promise.resolve([]),
     listGoals(),
     listPlanItemsFrom(addDaysToDate(startOfIsoWeek(today), -7)),
@@ -124,7 +126,11 @@ export default async function DashboardPage() {
       const values = await listMetricValuesFor(metric.id, addDaysToDate(today, -WEIGHT_WINDOW_DAYS))
       return { metric, values: values.map((value) => ({ date: value.date, value: value.value })) }
     }),
+    // Разбор — дополнение: если таблицы ещё нет или запрос упал, главная работает без него.
+    listWeeklyReviews(3).catch(() => []),
   ])
+  const reminder = reviewReminder(reviews, today)
+  const focusOfWeek = weekFocus(reviews, today)
   const weightMetric = weight.metric
   const weightValues = weight.values
   const workout = workoutFor(today, program.days, program.exercises)
@@ -243,12 +249,16 @@ export default async function DashboardPage() {
         </p>
       ) : null}
 
-      {isoWeekday(today) === 7 ? (
+      {reminder !== null ? (
         <Link
           href="/review"
           className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-900 transition-colors hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100 dark:hover:bg-sky-900"
         >
-          <span>Воскресенье — время разобрать неделю и записать шаги на следующую</span>
+          <span>
+            {reminder === 'this-week'
+              ? 'Воскресенье — время разобрать неделю и записать шаги на следующую'
+              : 'Разбор прошлой недели ещё не сделан — пять минут, и неделя спланирована'}
+          </span>
           <span className="shrink-0 text-xs">разбор →</span>
         </Link>
       ) : null}
@@ -257,6 +267,7 @@ export default async function DashboardPage() {
         item={mainTask}
         goalTitle={mainTask?.goalId ? goalTitle.get(mainTask.goalId) : undefined}
         hasGoals={liveGoals.length > 0}
+        weekFocus={focusOfWeek}
       />
 
       <SportToday

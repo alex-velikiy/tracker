@@ -95,3 +95,28 @@ export function parseSteps(text: string): string[] {
   }
   return steps
 }
+
+/**
+ * Напоминание о разборе на главной: в воскресенье — про эту неделю, в
+ * понедельник и вторник — про прошлую, если её ещё не разобрали. Сделанный
+ * разбор не напоминается.
+ */
+export function reviewReminder(
+  reviews: readonly { weekStart: IsoDate }[],
+  today: IsoDate,
+): 'this-week' | 'last-week' | null {
+  const weekday = isoWeekday(today)
+  if (weekday !== 7 && weekday > 2) return null
+  const weekStart = reviewWeekStart(today)
+  if (reviews.some((review) => review.weekStart === weekStart)) return null
+  return weekday === 7 ? 'this-week' : 'last-week'
+}
+
+/** «Главное на неделе» из разбора прошлой недели — его показываем всю текущую неделю. */
+export function weekFocus(
+  reviews: readonly { weekStart: IsoDate; focus: string | null }[],
+  today: IsoDate,
+): string | null {
+  const previous = addDaysToDate(startOfIsoWeek(today), -7)
+  return reviews.find((review) => review.weekStart === previous)?.focus ?? null
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Entry, EntryStatus, PlanItem, WorkoutDay, WorkoutExercise, WorkoutSet } from '@/lib/types/domain'
 
-import { parseSteps, reviewWeekStart, summarizeWeek } from './summary'
+import { parseSteps, reviewReminder, reviewWeekStart, summarizeWeek, weekFocus } from './summary'
 
 const USER = '00000000-0000-4000-8000-000000000999'
 let counter = 0
@@ -124,5 +124,36 @@ describe('parseSteps', () => {
       'Пост про КСП',
       'Ещё  шаг',
     ])
+  })
+})
+
+describe('reviewReminder', () => {
+  it('в воскресенье напоминает про эту неделю, пока разбора нет', () => {
+    expect(reviewReminder([], '2026-12-20')).toBe('this-week')
+    expect(reviewReminder([{ weekStart: '2026-12-14' }], '2026-12-20')).toBeNull()
+  })
+
+  it('в пн и вт — про прошлую, со среды по субботу молчит', () => {
+    expect(reviewReminder([], '2026-12-21')).toBe('last-week')
+    expect(reviewReminder([{ weekStart: '2026-12-14' }], '2026-12-22')).toBeNull()
+    expect(reviewReminder([], '2026-12-23')).toBeNull()
+    expect(reviewReminder([], '2026-12-26')).toBeNull()
+  })
+})
+
+describe('weekFocus', () => {
+  const reviews = [
+    { weekStart: '2026-12-14', focus: 'Запустить подписку' },
+    { weekStart: '2026-12-07', focus: 'старое' },
+  ]
+
+  it('всю следующую неделю показывает главное из разбора', () => {
+    expect(weekFocus(reviews, '2026-12-21')).toBe('Запустить подписку')
+    expect(weekFocus(reviews, '2026-12-27')).toBe('Запустить подписку')
+  })
+
+  it('в саму неделю разбора — главное прошлого разбора', () => {
+    expect(weekFocus(reviews, '2026-12-20')).toBe('старое')
+    expect(weekFocus([], '2026-12-20')).toBeNull()
   })
 })

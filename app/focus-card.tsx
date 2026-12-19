@@ -11,10 +11,13 @@ export function FocusCard({
   item,
   goalTitle,
   hasGoals,
+  weekFocus,
 }: {
   item: PlanItem | null
   goalTitle: string | undefined
   hasGoals: boolean
+  /** «Что главное на неделе» из воскресного разбора. */
+  weekFocus: string | null
 }) {
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 p-5 dark:border-slate-800">
@@ -42,6 +45,15 @@ export function FocusCard({
           </Link>
         </p>
       )}
+
+      {weekFocus ? (
+        <p className="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
+          <span className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Фокус недели
+          </span>
+          <span className="mt-1 block whitespace-pre-line">{weekFocus}</span>
+        </p>
+      ) : null}
     </section>
   )
 }

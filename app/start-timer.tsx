@@ -100,6 +100,18 @@ export function StartTimer({ itemId }: { itemId: string }) {
   const shortFinished = finished && !isLong
   const longFinished = finished && isLong
 
+  // Пока таймер идёт, остаток виден и в заголовке вкладки.
+  const running = timer !== null && !finished
+  const left = running ? formatLeft(timer.endsAt - now) : null
+  useEffect(() => {
+    if (left === null) return
+    const original = document.title
+    document.title = `${left} · ${original.replace(/^\d+:\d\d · /, '')}`
+    return () => {
+      document.title = original
+    }
+  }, [left])
+
   // Короткий таймер закончился — запись больше не нужна, экран покажет «старт засчитан».
   useEffect(() => {
     if (shortFinished) clearSaved()
