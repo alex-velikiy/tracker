@@ -23,6 +23,7 @@ import { reviewReminder, weekFocus } from '@/lib/review/summary'
 import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
 import { seasonBounds } from '@/lib/scoring/season'
 import {
+  perfectDays,
   streakInfo,
   restDaysLeft,
   statusByTaskAndDate,
@@ -179,6 +180,8 @@ export default async function DashboardPage() {
     ),
   )
 
+  const perfect = perfectDays({ statuses: dayStatuses, tasks: dailyTasks, today })
+
   // Порядок привычек не меняется при отметке: строка не должна уезжать из-под пальца.
   const habitRows = dailyTasks.map((task) => ({
     task,
@@ -287,6 +290,13 @@ export default async function DashboardPage() {
             {todayXp} XP
           </p>
         </div>
+
+        {perfect.thisWeek > 0 || perfect.streak > 0 ? (
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Идеальных дней на неделе: {perfect.thisWeek}
+            {perfect.streak > 1 ? ` · подряд: ${perfect.streak}` : ''}
+          </p>
+        ) : null}
 
         {dailyTasks.length === 0 ? (
           <p className="mt-3 rounded-xl border border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">

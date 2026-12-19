@@ -176,3 +176,42 @@ export function restDaysLeft(input: {
     left: Math.max(0, restDaysPerWeek - used),
   }
 }
+
+/**
+ * «Идеальные дни»: все ежедневные привычки отмечены хотя бы на минимум
+ * (rest-день тоже засчитывается). Привычка учитывается с даты создания.
+ * Возвращает идеальные дни этой недели и серию идеальных дней подряд;
+ * неотмеченное сегодня серию не рвёт — день ещё идёт.
+ */
+export function perfectDays(input: {
+  statuses: Map<string, DayStatus>
+  tasks: readonly { id: string; createdDate: IsoDate }[]
+  today: IsoDate
+}): { thisWeek: number; streak: number } {
+  const { statuses, tasks, today } = input
+  if (tasks.length === 0) return { thisWeek: 0, streak: 0 }
+
+  const isPerfect = (date: IsoDate): boolean | null => {
+    const due = tasks.filter((task) => !isBefore(date, task.createdDate))
+    if (due.length === 0) return null
+    return due.every((task) => {
+      const status = statuses.get(`${task.id} ${date}`)
+      return status !== undefined && CONTINUES_STREAK.includes(status)
+    })
+  }
+
+  let thisWeek = 0
+  for (let date = startOfIsoWeek(today); !isBefore(today, date); date = addDaysToDate(date, 1)) {
+    if (isPerfect(date) === true) thisWeek += 1
+  }
+
+  let streak = 0
+  for (let step = 0, date = today; step < MAX_LOOKBACK_DAYS; step += 1, date = addDaysToDate(date, -1)) {
+    const perfect = isPerfect(date)
+    if (perfect === true) streak += 1
+    else if (date === today) continue
+    else break
+  }
+
+  return { thisWeek, streak }
+}

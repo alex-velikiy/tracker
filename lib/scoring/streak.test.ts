@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   currentStreak,
+  perfectDays,
   restDaysLeft,
   statusByTaskAndDate,
   streakInfo,
@@ -279,5 +280,43 @@ describe('restDaysLeft', () => {
     expect(
       restDaysLeft({ ...args, restDaysPerWeek: 0, entries: [] }),
     ).toEqual({ limit: 0, used: 0, left: 0 })
+  })
+})
+
+describe('perfectDays', () => {
+  const A = 'task-a'
+  const B = 'task-b'
+  const tasks = [
+    { id: A, createdDate: '2026-08-01' },
+    { id: B, createdDate: '2026-08-14' },
+  ]
+  // 16 августа 2026 — воскресенье, неделя с 10-го.
+  const run = (entries: Entry[]) =>
+    perfectDays({ statuses: statusByTaskAndDate(entries), tasks, today: TODAY })
+
+  it('считает дни, где отмечены все привычки, включая минимум и rest', () => {
+    const entries = [
+      entry('2026-08-12', 'full', { taskId: A }), // B ещё не создана — день идеальный
+      entry('2026-08-14', 'full', { taskId: A }),
+      entry('2026-08-14', 'min', { taskId: B }),
+      entry('2026-08-15', 'full', { taskId: A }),
+      entry('2026-08-15', 'rest', { taskId: B }),
+      entry('2026-08-16', 'full', { taskId: A }),
+    ]
+    expect(run(entries)).toEqual({ thisWeek: 3, streak: 2 })
+  })
+
+  it('пропуск одной привычки делает день неидеальным', () => {
+    const entries = [
+      entry('2026-08-15', 'full', { taskId: A }),
+      entry('2026-08-15', 'missed', { taskId: B }),
+      entry('2026-08-16', 'full', { taskId: A }),
+      entry('2026-08-16', 'full', { taskId: B }),
+    ]
+    expect(run(entries)).toEqual({ thisWeek: 1, streak: 1 })
+  })
+
+  it('без привычек — нули', () => {
+    expect(perfectDays({ statuses: new Map(), tasks: [], today: TODAY })).toEqual({ thisWeek: 0, streak: 0 })
   })
 })

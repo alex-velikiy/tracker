@@ -234,13 +234,18 @@ export function TaskForm({
         </div>
       )}
 
-      <Field label="Заметка" htmlFor={`notes-${uid}`} error={errors?.notes}>
+      <Field
+        label="Когда и как делаю"
+        htmlFor={`notes-${uid}`}
+        error={errors?.notes}
+        hint="Привяжи к тому, что уже делаешь каждый день, — так проще начать. Видно под привычкой на главной."
+      >
         <TextArea
           id={`notes-${uid}`}
           name="notes"
           rows={2}
           defaultValue={task?.notes ?? ''}
-          placeholder="Что именно считается выполнением"
+          placeholder="После завтрака, телефон в сторону; считается — 20 минут"
         />
       </Field>
 
