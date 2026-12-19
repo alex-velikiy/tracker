@@ -163,19 +163,22 @@ export async function createPlanItem(_prev: FormState, formData: FormData): Prom
  * срабатывает сам, и если задачу уже отметили на другом устройстве,
  * переключатель снял бы отметку.
  */
-export async function markPlanItemDone(formData: FormData): Promise<void> {
+export async function markPlanItemDone(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = idSchema.safeParse({ id: formData.get('id') })
-  if (!parsed.success) return
+  if (!parsed.success) return validationFailed(parsed.error)
 
   await requireUser()
   const supabase = await createClient()
-  await supabase
+  const { error } = await supabase
     .from('plan_items')
     .update({ done_on: await userToday() })
     .eq('id', parsed.data.id)
     .is('done_on', null)
 
+  if (error) return { status: 'error', message: error.message }
+
   refresh()
+  return { status: 'success' }
 }
 
 async function findItem(id: string) {

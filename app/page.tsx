@@ -112,20 +112,21 @@ export default async function DashboardPage() {
   const windowStart =
     season && season.startDate < streakWindowStart ? season.startDate : streakWindowStart
 
-  const [entries, goals, planItems, program, workoutSets, metrics] = await Promise.all([
+  const [entries, goals, planItems, program, workoutSets, weight] = await Promise.all([
     season ? listEntriesFrom(windowStart) : Promise.resolve([]),
     listGoals(),
     listPlanItemsFrom(addDaysToDate(startOfIsoWeek(today), -7)),
     listWorkoutProgram(),
     listWorkoutSetsFrom(today),
-    listMetrics(),
+    listMetrics().then(async (metrics) => {
+      const metric = findWeightMetric(metrics)
+      if (metric === null) return { metric: null, values: [] }
+      const values = await listMetricValuesFor(metric.id, addDaysToDate(today, -WEIGHT_WINDOW_DAYS))
+      return { metric, values: values.map((value) => ({ date: value.date, value: value.value })) }
+    }),
   ])
-  const weightMetric = findWeightMetric(metrics)
-  const weightValues = weightMetric
-    ? (await listMetricValuesFor(weightMetric.id, addDaysToDate(today, -WEIGHT_WINDOW_DAYS))).map(
-        (value) => ({ date: value.date, value: value.value }),
-      )
-    : []
+  const weightMetric = weight.metric
+  const weightValues = weight.values
   const workout = workoutFor(today, program.days, program.exercises)
   const liveGoals = goals.filter((goal) => goal.archivedAt === null)
   const goalTitle = new Map(goals.map((goal) => [goal.id, goal.title]))
@@ -172,7 +173,7 @@ export default async function DashboardPage() {
     ),
   )
 
-  // Привычки: неотмеченные сверху (сначала те, где вчера пропуск), отмеченные свёрнуты.
+  // Порядок привычек не меняется при отметке: строка не должна уезжать из-под пальца.
   const habitRows = dailyTasks.map((task) => ({
     task,
     status: statuses.get(task.id),
@@ -183,10 +184,6 @@ export default async function DashboardPage() {
       createdDate: task.createdDate,
     }),
   }))
-  const openHabits = habitRows
-    .filter((row) => !isMarked(row.status))
-    .sort((a, b) => Number(b.streak.missedInRow > 0) - Number(a.streak.missedInRow > 0))
-  const markedHabits = habitRows.filter((row) => isMarked(row.status))
 
   function renderHabit(row: (typeof habitRows)[number]) {
     return (
@@ -289,23 +286,7 @@ export default async function DashboardPage() {
             .
           </p>
         ) : (
-          <>
-            {openHabits.length > 0 ? (
-              <ul className="mt-3 space-y-3">{openHabits.map(renderHabit)}</ul>
-            ) : (
-              <p className="mt-3 rounded-xl border border-emerald-300 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800 dark:text-emerald-200">
-                Все привычки на сегодня отмечены.
-              </p>
-            )}
-            {markedHabits.length > 0 ? (
-              <details className="mt-3">
-                <summary className="cursor-pointer text-xs text-slate-500 dark:text-slate-400">
-                  Отмечено: {markedHabits.length}
-                </summary>
-                <ul className="mt-3 space-y-3">{markedHabits.map(renderHabit)}</ul>
-              </details>
-            ) : null}
-          </>
+          <ul className="mt-3 space-y-3">{habitRows.map(renderHabit)}</ul>
         )}
       </section>
 

@@ -8,7 +8,7 @@ import { listEntriesFrom } from '@/lib/db/entries'
 import { listMetrics, listMetricValuesFor } from '@/lib/db/metrics'
 import { listPlanItemsFrom } from '@/lib/db/plan'
 import { listWeeklyReviews } from '@/lib/db/review'
-import { getUserSettings } from '@/lib/db/spheres'
+import { getUserSettings, listSpheres } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { listWorkoutProgram, listWorkoutSetsFrom } from '@/lib/db/training'
 import { formatLongDate } from '@/lib/format/date'
@@ -38,8 +38,9 @@ export default async function ReviewPage() {
   const nextWeek = addDaysToDate(weekStart, 7)
   const year = today.slice(0, 4)
 
-  const [reviews, tasks, entries, planItems, program, workoutSets, metrics] = await Promise.all([
+  const [reviews, spheres, tasks, entries, planItems, program, workoutSets, metrics] = await Promise.all([
     listWeeklyReviews(),
+    listSpheres(),
     listTasks(),
     listEntriesFrom(weekStart),
     listPlanItemsFrom(weekStart),
@@ -56,8 +57,17 @@ export default async function ReviewPage() {
       }))
     : []
 
+  // Как на главной: привычки из архивных сфер не считаем.
+  const activeSphereIds = new Set(
+    spheres.filter((sphere) => sphere.archivedAt === null).map((sphere) => sphere.id),
+  )
   const dailyTaskIds = new Set(
-    tasks.filter((task) => task.kind === 'daily' && task.archivedAt === null).map((task) => task.id),
+    tasks
+      .filter(
+        (task) =>
+          task.kind === 'daily' && task.archivedAt === null && activeSphereIds.has(task.sphereId),
+      )
+      .map((task) => task.id),
   )
   const summary = summarizeWeek({
     weekStart,
