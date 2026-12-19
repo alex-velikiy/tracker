@@ -158,6 +158,26 @@ export async function createPlanItem(_prev: FormState, formData: FormData): Prom
   return { status: 'success' }
 }
 
+/**
+ * Только отметить сделанным, без переключения. Нужен таймеру «Старт»: он
+ * срабатывает сам, и если задачу уже отметили на другом устройстве,
+ * переключатель снял бы отметку.
+ */
+export async function markPlanItemDone(formData: FormData): Promise<void> {
+  const parsed = idSchema.safeParse({ id: formData.get('id') })
+  if (!parsed.success) return
+
+  await requireUser()
+  const supabase = await createClient()
+  await supabase
+    .from('plan_items')
+    .update({ done_on: await userToday() })
+    .eq('id', parsed.data.id)
+    .is('done_on', null)
+
+  refresh()
+}
+
 async function findItem(id: string) {
   const supabase = await createClient()
   const { data } = await supabase.from('plan_items').select('*').eq('id', id).maybeSingle()

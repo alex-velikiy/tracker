@@ -2,6 +2,8 @@ import Link from 'next/link'
 
 import { AdhocButton } from '@/app/adhoc-button'
 import { ChecklistRow } from '@/app/checklist-row'
+import { FocusCard, LevelBar } from '@/app/focus-card'
+import { MetricCard } from '@/app/overview/metric-card'
 import { PlanToday } from '@/app/plan/plan-today'
 import { SportToday } from '@/app/sport/sport-today'
 import { Nav } from '@/components/nav'
@@ -9,10 +11,12 @@ import { SphereBar } from '@/components/sphere-bar'
 import { addDaysToDate, currentDate, startOfIsoWeek } from '@/lib/dates/day'
 import { closeDaysIfNeeded, type ClosingResult } from '@/lib/db/day-closing'
 import { getActiveSeason, listEntriesFrom } from '@/lib/db/entries'
+import { listMetrics, listMetricValuesFor } from '@/lib/db/metrics'
 import { listGoals, listPlanItemsFrom } from '@/lib/db/plan'
 import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { listWorkoutProgram, listWorkoutSetsFrom } from '@/lib/db/training'
+import { findWeightMetric, overallLevel, pickMainTask } from '@/lib/home/focus'
 import { todayRows, weekRows } from '@/lib/plan/view'
 import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
 import { seasonBounds } from '@/lib/scoring/season'
@@ -21,15 +25,18 @@ import {
   restDaysLeft,
   statusByTaskAndDate,
 } from '@/lib/scoring/streak'
-import { xpBySphere } from '@/lib/scoring/xp'
+import { sphereProgress, sumXp, xpBySphere } from '@/lib/scoring/xp'
 import { requireUser } from '@/lib/supabase/auth'
-import { workoutFor, workoutProgress } from '@/lib/training/today'
+import { isoWeekday, workoutFor, workoutProgress } from '@/lib/training/today'
 
 /**
  * Насколько глубоко грузим журнал для серий. Сезон обычно короче, но серия —
  * это про поведение, а не про счёт, и на границе сезона она не обрывается.
  */
 const STREAK_WINDOW_DAYS = 200
+
+/** Окно для графика веса — как в «Обзоре», чтобы старт цели считался одинаково. */
+const WEIGHT_WINDOW_DAYS = 400
 
 /**
  * Что произошло при закрытии дня.
@@ -105,13 +112,20 @@ export default async function DashboardPage() {
   const windowStart =
     season && season.startDate < streakWindowStart ? season.startDate : streakWindowStart
 
-  const [entries, goals, planItems, program, workoutSets] = await Promise.all([
+  const [entries, goals, planItems, program, workoutSets, metrics] = await Promise.all([
     season ? listEntriesFrom(windowStart) : Promise.resolve([]),
     listGoals(),
     listPlanItemsFrom(addDaysToDate(startOfIsoWeek(today), -7)),
     listWorkoutProgram(),
     listWorkoutSetsFrom(today),
+    listMetrics(),
   ])
+  const weightMetric = findWeightMetric(metrics)
+  const weightValues = weightMetric
+    ? (await listMetricValuesFor(weightMetric.id, addDaysToDate(today, -WEIGHT_WINDOW_DAYS))).map(
+        (value) => ({ date: value.date, value: value.value }),
+      )
+    : []
   const workout = workoutFor(today, program.days, program.exercises)
   const liveGoals = goals.filter((goal) => goal.archivedAt === null)
   const goalTitle = new Map(goals.map((goal) => [goal.id, goal.title]))
@@ -143,6 +157,54 @@ export default async function DashboardPage() {
     : false
 
   const markedCount = dailyTasks.filter((task) => isMarked(statuses.get(task.id))).length
+
+  const dayRows = todayRows(planItems, today)
+  const weekPlanRows = weekRows(planItems, today)
+  const mainTask = pickMainTask(dayRows, weekPlanRows)
+  const level = overallLevel(
+    activeSpheres.map((sphere) =>
+      sphereProgress({
+        rawXp: totals.get(sphere.id) ?? 0,
+        hpFloor: sphere.hpFloor,
+        xpPerLevel: sphere.xpPerLevel,
+        levelGrowthPercent: sphere.levelGrowthPercent,
+      }),
+    ),
+  )
+
+  // Привычки: неотмеченные сверху (сначала те, где вчера пропуск), отмеченные свёрнуты.
+  const habitRows = dailyTasks.map((task) => ({
+    task,
+    status: statuses.get(task.id),
+    streak: streakInfo({
+      statuses: dayStatuses,
+      taskId: task.id,
+      today,
+      createdDate: task.createdDate,
+    }),
+  }))
+  const openHabits = habitRows
+    .filter((row) => !isMarked(row.status))
+    .sort((a, b) => Number(b.streak.missedInRow > 0) - Number(a.streak.missedInRow > 0))
+  const markedHabits = habitRows.filter((row) => isMarked(row.status))
+
+  function renderHabit(row: (typeof habitRows)[number]) {
+    return (
+      <ChecklistRow
+        key={row.task.id}
+        task={row.task}
+        sphere={sphereById.get(row.task.sphereId)}
+        status={row.status}
+        streak={row.streak}
+        rest={restDaysLeft({
+          entries,
+          taskId: row.task.id,
+          restDaysPerWeek: row.task.restDaysPerWeek,
+          today,
+        })}
+      />
+    )
+  }
 
   if (activeSpheres.length === 0) {
     return (
@@ -184,20 +246,19 @@ export default async function DashboardPage() {
         </p>
       ) : null}
 
-      <ul className="mt-6 space-y-3">
-        {activeSpheres.map((sphere) => (
-          <SphereBar
-            key={sphere.id}
-            sphere={sphere}
-            rawXp={totals.get(sphere.id) ?? 0}
-          />
-        ))}
-      </ul>
+      {isoWeekday(today) === 7 ? (
+        <Link
+          href="/review"
+          className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-900 transition-colors hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100 dark:hover:bg-sky-900"
+        >
+          <span>Воскресенье — время разобрать неделю и записать шаги на следующую</span>
+          <span className="shrink-0 text-xs">разбор →</span>
+        </Link>
+      ) : null}
 
-      <PlanToday
-        dayRows={todayRows(planItems, today)}
-        weekRows={weekRows(planItems, today)}
-        goalTitle={goalTitle}
+      <FocusCard
+        item={mainTask}
+        goalTitle={mainTask?.goalId ? goalTitle.get(mainTask.goalId) : undefined}
         hasGoals={liveGoals.length > 0}
       />
 
@@ -228,30 +289,56 @@ export default async function DashboardPage() {
             .
           </p>
         ) : (
-          <ul className="mt-3 space-y-3">
-            {dailyTasks.map((task) => (
-              <ChecklistRow
-                key={task.id}
-                task={task}
-                sphere={sphereById.get(task.sphereId)}
-                status={statuses.get(task.id)}
-                streak={streakInfo({
-                  statuses: dayStatuses,
-                  taskId: task.id,
-                  today,
-                  createdDate: task.createdDate,
-                })}
-                rest={restDaysLeft({
-                  entries,
-                  taskId: task.id,
-                  restDaysPerWeek: task.restDaysPerWeek,
-                  today,
-                })}
-              />
-            ))}
-          </ul>
+          <>
+            {openHabits.length > 0 ? (
+              <ul className="mt-3 space-y-3">{openHabits.map(renderHabit)}</ul>
+            ) : (
+              <p className="mt-3 rounded-xl border border-emerald-300 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800 dark:text-emerald-200">
+                Все привычки на сегодня отмечены.
+              </p>
+            )}
+            {markedHabits.length > 0 ? (
+              <details className="mt-3">
+                <summary className="cursor-pointer text-xs text-slate-500 dark:text-slate-400">
+                  Отмечено: {markedHabits.length}
+                </summary>
+                <ul className="mt-3 space-y-3">{markedHabits.map(renderHabit)}</ul>
+              </details>
+            ) : null}
+          </>
         )}
       </section>
+
+      <LevelBar level={level.level} percent={level.percent} seasonXp={sumXp(seasonEntries)} />
+
+      {weightMetric ? (
+        <ul className="mt-6">
+          <MetricCard metric={weightMetric} values={weightValues} today={today} />
+        </ul>
+      ) : null}
+
+      <details className="mt-8 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800">
+        <summary className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-200">
+          План, сферы и уровни
+        </summary>
+
+        <PlanToday
+          dayRows={dayRows}
+          weekRows={weekPlanRows}
+          goalTitle={goalTitle}
+          hasGoals={liveGoals.length > 0}
+        />
+
+        <ul className="mt-8 space-y-3 pb-2">
+          {activeSpheres.map((sphere) => (
+            <SphereBar
+              key={sphere.id}
+              sphere={sphere}
+              rawXp={totals.get(sphere.id) ?? 0}
+            />
+          ))}
+        </ul>
+      </details>
 
       {adhocTasks.length > 0 ? (
         <section className="mt-8">

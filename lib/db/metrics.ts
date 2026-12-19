@@ -40,3 +40,22 @@ export async function listMetricValuesFrom(fromDate: string): Promise<MetricValu
 export async function listAllMetricValues(): Promise<MetricValue[]> {
   return listMetricValuesFrom('0001-01-01')
 }
+
+/** Значения одного показателя начиная с даты — для графика на главной. */
+export async function listMetricValuesFor(metricId: string, fromDate: string): Promise<MetricValue[]> {
+  const supabase = await createClient()
+  const rows = await fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('metric_values')
+        .select('*')
+        .eq('metric_id', metricId)
+        .gte('date', fromDate)
+        .order('date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    'Не удалось загрузить значения',
+  )
+
+  return rows.map(toMetricValue)
+}
