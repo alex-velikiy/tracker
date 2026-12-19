@@ -7,6 +7,7 @@ import { clearDaily, markDaily } from '@/app/actions'
 import { idleFormState } from '@/lib/actions/state'
 import { pluralize } from '@/lib/format/plural'
 import { isMarked, type DayStatus } from '@/lib/scoring/day'
+import type { StreakInfo } from '@/lib/scoring/streak'
 import type { Sphere, Task } from '@/lib/types/domain'
 import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
@@ -70,13 +71,15 @@ export function ChecklistRow({
   task: Task
   sphere: Sphere | undefined
   status: DayStatus | undefined
-  streak: number
+  streak: StreakInfo
   rest: { limit: number; used: number; left: number }
 }) {
   const [state, formAction] = useActionState(markDaily, idleFormState)
   const [clearState, clearAction] = useActionState(clearDaily, idleFormState)
 
   const isMissed = status === 'missed'
+  // Вчера пропуск, сегодня ещё не отмечено — подсвечиваем карточку.
+  const atRisk = !isMarked(status) && status !== 'missed' && status !== 'rest' && streak.missedInRow > 0
   const isRest = status === 'rest'
   const error =
     state.status === 'error'
@@ -86,7 +89,13 @@ export function ChecklistRow({
         : undefined
 
   return (
-    <li className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <li
+      className={`rounded-xl border p-4 ${
+        atRisk
+          ? 'border-red-300 bg-red-50/40 dark:border-red-900 dark:bg-red-950/30'
+          : 'border-slate-200 dark:border-slate-800'
+      }`}
+    >
       <div className="flex items-start gap-3">
         <span
           aria-hidden
@@ -100,11 +109,11 @@ export function ChecklistRow({
             {task.notes ? ` · ${task.notes}` : ''}
           </p>
 
-          {streak > 0 || rest.limit > 0 ? (
+          {streak.streak > 0 || rest.limit > 0 ? (
             <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              {streak > 0 ? (
+              {streak.streak > 0 ? (
                 <span className="text-slate-600 dark:text-slate-300">
-                  {pluralize(streak, 'день', 'дня', 'дней')} подряд
+                  {pluralize(streak.streak, 'день', 'дня', 'дней')} подряд
                 </span>
               ) : null}
 
@@ -121,6 +130,13 @@ export function ChecklistRow({
                     : `rest: осталось ${rest.left} из ${rest.limit}`}
                 </span>
               ) : null}
+            </p>
+          ) : null}
+          {atRisk ? (
+            <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+              {streak.missedInRow === 1
+                ? `Вчера пропуск — сегодня не пропускай${task.xpMin !== null ? ', хватит и минимума' : ''}`
+                : `Пропусков подряд: ${streak.missedInRow}. Начни заново${task.xpMin !== null ? ' с минимума' : ''}`}
             </p>
           ) : null}
         </div>

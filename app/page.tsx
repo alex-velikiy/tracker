@@ -17,7 +17,7 @@ import { todayRows, weekRows } from '@/lib/plan/view'
 import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
 import { seasonBounds } from '@/lib/scoring/season'
 import {
-  currentStreak,
+  streakInfo,
   restDaysLeft,
   statusByTaskAndDate,
 } from '@/lib/scoring/streak'
@@ -235,7 +235,7 @@ export default async function DashboardPage() {
                 task={task}
                 sphere={sphereById.get(task.sphereId)}
                 status={statuses.get(task.id)}
-                streak={currentStreak({
+                streak={streakInfo({
                   statuses: dayStatuses,
                   taskId: task.id,
                   today,

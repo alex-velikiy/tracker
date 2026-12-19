@@ -6,7 +6,9 @@ import type { Entry, EntryStatus } from '@/lib/types/domain'
  * Серии и остаток rest-дней (CLAUDE.md, раздел 5).
  *
  * Серия не хранится отдельным полем — выводится из журнала. Подряд идущие дни
- * со статусом full, min или rest продолжают её, missed обнуляет.
+ * со статусом full, min или rest продолжают её. Правило «не пропускай дважды»:
+ * одиночный missed серию не рвёт (но и не добавляет день), два missed подряд —
+ * обнуляют.
  */
 
 const DAY_STATUSES: readonly EntryStatus[] = [
@@ -82,7 +84,34 @@ export function currentStreak(input: {
   today: IsoDate
   createdDate: IsoDate
 }): number {
+  return streakInfo(input).streak
+}
+
+export type StreakInfo = {
+  /** Длина серии в днях; прощённый пропуск в неё не входит. */
+  streak: number
+  /** Сколько дней подряд пропущено, считая назад от вчера: 0, 1, 2… */
+  missedInRow: number
+}
+
+/**
+ * Серия и пропуски подряд. Пропуски подряд нужны экрану: после одного
+ * пропуска сегодняшний день — тот самый, который нельзя пропустить.
+ */
+export function streakInfo(input: {
+  statuses: Map<string, DayStatus>
+  taskId: string
+  today: IsoDate
+  createdDate: IsoDate
+}): StreakInfo {
   const { statuses, taskId, today, createdDate } = input
+  const statusOn = (date: IsoDate) => statuses.get(`${taskId} ${date}`)
+
+  let missedInRow = 0
+  for (let cursor = addDaysToDate(today, -1); missedInRow < 30; cursor = addDaysToDate(cursor, -1)) {
+    if (isBefore(cursor, createdDate) || statusOn(cursor) !== 'missed') break
+    missedInRow += 1
+  }
 
   let streak = 0
   let cursor = today
@@ -90,7 +119,7 @@ export function currentStreak(input: {
   for (let step = 0; step < MAX_LOOKBACK_DAYS; step += 1) {
     if (isBefore(cursor, createdDate)) break
 
-    const status = statuses.get(`${taskId} ${cursor}`)
+    const status = statusOn(cursor)
 
     if (status !== undefined && CONTINUES_STREAK.includes(status)) {
       streak += 1
@@ -105,10 +134,21 @@ export function currentStreak(input: {
       continue
     }
 
+    // Один пропуск прощается, если день перед ним продолжает серию.
+    // Два пропуска подряд — серия закончилась.
+    if (status === 'missed') {
+      const before = addDaysToDate(cursor, -1)
+      const previous = isBefore(before, createdDate) ? undefined : statusOn(before)
+      if (previous !== undefined && CONTINUES_STREAK.includes(previous)) {
+        cursor = before
+        continue
+      }
+    }
+
     break
   }
 
-  return streak
+  return { streak, missedInRow }
 }
 
 /** Остаток rest-дней на текущей неделе — «осталось 1 из 2». */

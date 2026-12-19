@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { currentStreak, restDaysLeft, statusByTaskAndDate } from '@/lib/scoring/streak'
+import {
+  currentStreak,
+  restDaysLeft,
+  statusByTaskAndDate,
+  streakInfo,
+} from '@/lib/scoring/streak'
 import type { Entry, EntryStatus } from '@/lib/types/domain'
 
 const TODAY = '2026-08-16'
@@ -73,7 +78,7 @@ describe('currentStreak', () => {
     expect(streakOf(entries)).toBe(3)
   })
 
-  it('пропуск обнуляет', () => {
+  it('один пропуск прощается: серия идёт дальше без этого дня', () => {
     const entries = [
       entry('2026-08-13', 'full'),
       entry('2026-08-14', 'missed'),
@@ -81,7 +86,31 @@ describe('currentStreak', () => {
       entry('2026-08-16', 'full'),
     ]
 
+    expect(streakOf(entries)).toBe(3)
+  })
+
+  it('два пропуска подряд обнуляют', () => {
+    const entries = [
+      entry('2026-08-12', 'full'),
+      entry('2026-08-13', 'missed'),
+      entry('2026-08-14', 'missed'),
+      entry('2026-08-15', 'full'),
+      entry('2026-08-16', 'full'),
+    ]
+
     expect(streakOf(entries)).toBe(2)
+  })
+
+  it('пропуски через день не рвут серию', () => {
+    const entries = [
+      entry('2026-08-12', 'full'),
+      entry('2026-08-13', 'missed'),
+      entry('2026-08-14', 'full'),
+      entry('2026-08-15', 'missed'),
+      entry('2026-08-16', 'full'),
+    ]
+
+    expect(streakOf(entries)).toBe(3)
   })
 
   it('неотмеченный сегодняшний день не рвёт серию', () => {
@@ -102,14 +131,20 @@ describe('currentStreak', () => {
     expect(streakOf(entries)).toBe(2)
   })
 
-  it('пропуск вчера обнуляет, даже если сегодня отмечено', () => {
+  it('пропуск вчера не обнуляет серию, сегодняшняя отметка её продолжает', () => {
     const entries = [
       entry('2026-08-14', 'full'),
       entry('2026-08-15', 'missed'),
       entry('2026-08-16', 'full'),
     ]
 
-    expect(streakOf(entries)).toBe(1)
+    expect(streakOf(entries)).toBe(2)
+  })
+
+  it('пропуск сразу после создания задачи не прощается', () => {
+    const entries = [entry('2026-08-15', 'missed')]
+
+    expect(streakOf(entries, '2026-08-15')).toBe(0)
   })
 
   it('дыра в журнале останавливает счёт', () => {
@@ -170,6 +205,28 @@ describe('currentStreak', () => {
         createdDate: '2020-01-01',
       }),
     ).toBe(3)
+  })
+})
+
+describe('streakInfo', () => {
+  const info = (entries: Entry[]) =>
+    streakInfo({
+      statuses: statusByTaskAndDate(entries),
+      taskId: TASK,
+      today: TODAY,
+      createdDate: '2020-01-01',
+    })
+
+  it('считает пропуски подряд до вчера', () => {
+    expect(info([entry('2026-08-15', 'missed')]).missedInRow).toBe(1)
+    expect(
+      info([entry('2026-08-14', 'missed'), entry('2026-08-15', 'missed')]).missedInRow,
+    ).toBe(2)
+    expect(info([entry('2026-08-15', 'full')]).missedInRow).toBe(0)
+  })
+
+  it('сегодняшний день в пропуски не входит', () => {
+    expect(info([entry('2026-08-16', 'missed')]).missedInRow).toBe(0)
   })
 })
 
