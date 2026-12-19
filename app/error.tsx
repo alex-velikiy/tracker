@@ -6,7 +6,13 @@
  * версия страницы, и её кнопки больше не находят свои действия на сервере.
  * Перезагрузка подтягивает новую версию.
  */
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorPage({
+  retry,
+}: {
+  error: Error & { digest?: string }
+  reset: () => void
+  retry: () => void
+}) {
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-16 text-center">
       <p className="text-lg font-semibold text-slate-900 dark:text-slate-50">Что-то пошло не так</p>
@@ -24,7 +30,7 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
         </button>
         <button
           type="button"
-          onClick={() => reset()}
+          onClick={() => retry()}
           className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200"
         >
           Попробовать ещё раз

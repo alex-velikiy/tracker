@@ -23,12 +23,19 @@ export function ProgramForm({ text }: { text: string }) {
   // Поле управляемое: React сбрасывает обычные поля формы после каждого
   // действия, и при ошибке набранный текст пропал бы.
   const [value, setValue] = useState(text)
+  // Сохранённая программа поменялась (после сохранения или на другом
+  // устройстве) — показываем её, а не старый набранный текст.
+  const [savedText, setSavedText] = useState(text)
+  if (text !== savedText) {
+    setSavedText(text)
+    setValue(text)
+  }
 
   return (
     <form action={formAction} className="space-y-3">
       <TextArea
         name="program"
-        rows={text === '' ? 8 : Math.min(30, text.split('\n').length + 2)}
+        rows={value === '' ? 8 : Math.min(30, value.split('\n').length + 2)}
         value={value}
         onChange={(event) => setValue(event.target.value)}
         placeholder={EXAMPLE}

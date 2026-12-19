@@ -291,10 +291,16 @@ export default async function DashboardPage() {
           </p>
         </div>
 
-        {perfect.thisWeek > 0 || perfect.streak > 0 ? (
+        {perfect.thisWeek > 0 || perfect.streak > 1 ? (
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Идеальных дней на неделе: {perfect.thisWeek}
-            {perfect.streak > 1 ? ` · подряд: ${perfect.streak}` : ''}
+            {[
+              perfect.thisWeek > 0 ? `Идеальных дней на неделе: ${perfect.thisWeek}` : null,
+              perfect.streak > 1
+                ? `${perfect.thisWeek > 0 ? 'подряд' : 'Идеальных дней подряд'}: ${perfect.streak}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         ) : null}
 

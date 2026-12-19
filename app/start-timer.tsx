@@ -105,10 +105,10 @@ export function StartTimer({ itemId }: { itemId: string }) {
   const left = running ? formatLeft(timer.endsAt - now) : null
   useEffect(() => {
     if (left === null) return
-    const original = document.title
-    document.title = `${left} · ${original.replace(/^\d+:\d\d · /, '')}`
+    document.title = `${left} · ${document.title.replace(/^\d+:\d\d · /, '')}`
     return () => {
-      document.title = original
+      // Только убираем свой префикс: за это время Next мог поставить заголовок другой страницы.
+      document.title = document.title.replace(/^\d+:\d\d · /, '')
     }
   }, [left])
 

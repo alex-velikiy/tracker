@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 
 import { importPlan } from '@/app/plan/actions'
 import { SubmitButton, TextArea } from '@/components/ui/form'
@@ -25,6 +25,12 @@ export function ImportPlan() {
   // Поле управляемое: React сбрасывает обычные поля формы после каждого
   // действия, и при ошибке набранный текст пропал бы.
   const [value, setValue] = useState('')
+  // После удачной вставки поле очищаем, как раньше; при ошибке текст остаётся.
+  useEffect(() => {
+    if (state.status !== 'success') return
+    const frame = window.requestAnimationFrame(() => setValue(''))
+    return () => window.cancelAnimationFrame(frame)
+  }, [state])
 
   return (
     <details className="rounded-xl border border-dashed border-slate-300 p-4 dark:border-slate-700">

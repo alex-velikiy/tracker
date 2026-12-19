@@ -124,6 +124,7 @@ export default async function ReviewPage() {
 
       <section className="mt-8">
         <ReviewForm
+          key={weekStart}
           weekStart={weekStart}
           wentWell={current?.wentWell ?? ''}
           gotInWay={current?.gotInWay ?? ''}
