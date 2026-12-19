@@ -503,6 +503,39 @@ export type Database = {
         }
         Relationships: []
       }
+      weekly_reviews: {
+        Row: {
+          created_at: string
+          focus: string | null
+          got_in_way: string | null
+          id: string
+          updated_at: string
+          user_id: string
+          week_start: string
+          went_well: string | null
+        }
+        Insert: {
+          created_at?: string
+          focus?: string | null
+          got_in_way?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+          week_start: string
+          went_well?: string | null
+        }
+        Update: {
+          created_at?: string
+          focus?: string | null
+          got_in_way?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+          week_start?: string
+          went_well?: string | null
+        }
+        Relationships: []
+      }
       whoop_connections: {
         Row: {
           access_token: string

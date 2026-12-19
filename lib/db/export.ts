@@ -5,6 +5,7 @@ import { listAllPlanItems, listGoals } from '@/lib/db/plan'
 import { listSeasons } from '@/lib/db/seasons'
 import { getUserSettings, listSpheres } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
+import { listWeeklyReviews } from '@/lib/db/review'
 import { listAllWorkoutSets, listWorkoutProgram } from '@/lib/db/training'
 import { fetchAllPages } from '@/lib/db/paginate'
 import { createClient } from '@/lib/supabase/server'
@@ -22,6 +23,7 @@ import type {
   WorkoutDay,
   WorkoutExercise,
   WorkoutSet,
+  WeeklyReview,
 } from '@/lib/types/domain'
 
 /**
@@ -58,6 +60,7 @@ export type ExportData = {
   workoutDays: WorkoutDay[]
   workoutExercises: WorkoutExercise[]
   workoutSets: WorkoutSet[]
+  weeklyReviews: WeeklyReview[]
 }
 
 export async function loadExportData(): Promise<ExportData> {
@@ -74,6 +77,7 @@ export async function loadExportData(): Promise<ExportData> {
     planItems,
     program,
     workoutSets,
+    weeklyReviews,
   ] = await Promise.all([
       getUserSettings(),
       listSeasons(),
@@ -87,6 +91,7 @@ export async function loadExportData(): Promise<ExportData> {
       listAllPlanItems(),
       listWorkoutProgram(),
       listAllWorkoutSets(),
+      listWeeklyReviews(1000),
     ])
 
   return {
@@ -103,5 +108,6 @@ export async function loadExportData(): Promise<ExportData> {
     workoutDays: program.days,
     workoutExercises: program.exercises,
     workoutSets,
+    weeklyReviews,
   }
 }

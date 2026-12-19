@@ -14,6 +14,7 @@ import type {
   WorkoutDay,
   WorkoutExercise,
   WorkoutSet,
+  WeeklyReview,
 } from '@/lib/types/domain'
 
 /**
@@ -43,6 +44,7 @@ export type ExportDump = {
   workoutDays: WorkoutDay[]
   workoutExercises: WorkoutExercise[]
   workoutSets: WorkoutSet[]
+  weeklyReviews: WeeklyReview[]
 }
 
 export function buildDump(input: {
@@ -60,6 +62,7 @@ export function buildDump(input: {
   workoutDays?: readonly WorkoutDay[]
   workoutExercises?: readonly WorkoutExercise[]
   workoutSets?: readonly WorkoutSet[]
+  weeklyReviews?: readonly WeeklyReview[]
 }): ExportDump {
   return {
     version: EXPORT_VERSION,
@@ -79,6 +82,7 @@ export function buildDump(input: {
     workoutDays: [...(input.workoutDays ?? [])],
     workoutExercises: [...(input.workoutExercises ?? [])],
     workoutSets: [...(input.workoutSets ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
+    weeklyReviews: [...(input.weeklyReviews ?? [])].sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
   }
 }
 

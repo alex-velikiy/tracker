@@ -13,6 +13,7 @@ import {
   type Sphere,
   type Task,
   type UserSettings,
+  type WeeklyReview,
   type WorkoutDay,
   type WorkoutExercise,
   type WorkoutSet,
@@ -26,6 +27,7 @@ import {
 type Tables = Database['public']['Tables']
 
 type SphereRow = Tables['spheres']['Row']
+type WeeklyReviewRow = Tables['weekly_reviews']['Row']
 type TaskRow = Tables['tasks']['Row']
 type EntryRow = Tables['entries']['Row']
 type SeasonRow = Tables['seasons']['Row']
@@ -249,5 +251,16 @@ export function toWorkoutSet(row: WorkoutSetRow): WorkoutSet {
     value: toNumberOrNull(row.value),
     weight: toNumberOrNull(row.weight),
     done: row.done,
+  }
+}
+
+export function toWeeklyReview(row: WeeklyReviewRow): WeeklyReview {
+  return {
+    id: row.id,
+    weekStart: row.week_start,
+    wentWell: row.went_well,
+    gotInWay: row.got_in_way,
+    focus: row.focus,
+    updatedAt: row.updated_at,
   }
 }

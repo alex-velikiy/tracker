@@ -6,6 +6,7 @@ const LINKS = [
   { href: '/', label: 'Дашборд' },
   { href: '/plan', label: 'План' },
   { href: '/sport', label: 'Спорт' },
+  { href: '/review', label: 'Разбор' },
   { href: '/overview', label: 'Обзор' },
   { href: '/spheres', label: 'Сферы' },
   { href: '/tasks', label: 'События' },

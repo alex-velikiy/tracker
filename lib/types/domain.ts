@@ -234,3 +234,14 @@ export const workoutSetSchema = z.object({
   done: z.boolean(),
 })
 export type WorkoutSet = z.infer<typeof workoutSetSchema>
+
+/** Разбор недели: неделя задаётся понедельником, одна запись на неделю. */
+export const weeklyReviewSchema = z.object({
+  id: z.uuid(),
+  weekStart: isoDateSchema,
+  wentWell: z.string().nullable(),
+  gotInWay: z.string().nullable(),
+  focus: z.string().nullable(),
+  updatedAt: z.string(),
+})
+export type WeeklyReview = z.infer<typeof weeklyReviewSchema>
