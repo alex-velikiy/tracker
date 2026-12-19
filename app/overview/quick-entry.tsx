@@ -5,7 +5,7 @@ import { useActionState } from 'react'
 import { saveQuickEntry } from '@/app/overview/actions'
 import { FormError, SubmitButton, TextInput } from '@/components/ui/form'
 import { idleFormState } from '@/lib/actions/state'
-import { QUICK_ENTRY_PREFIX } from '@/lib/validation/metrics'
+import { QUICK_ENTRY_PREFIX } from '@/lib/metrics/quick-entry'
 
 export type QuickEntryMetric = {
   id: string

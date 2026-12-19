@@ -3,9 +3,9 @@ import Link from 'next/link'
 import { AdhocButton } from '@/app/adhoc-button'
 import { ChecklistRow } from '@/app/checklist-row'
 import { FocusCard, LevelBar } from '@/app/focus-card'
-import { MetricCard } from '@/app/overview/metric-card'
 import { PlanToday } from '@/app/plan/plan-today'
 import { SportToday } from '@/app/sport/sport-today'
+import { WeightCard } from '@/app/weight-card'
 import { Nav } from '@/components/nav'
 import { SphereBar } from '@/components/sphere-bar'
 import { addDaysToDate, currentDate, startOfIsoWeek } from '@/lib/dates/day'
@@ -304,9 +304,7 @@ export default async function DashboardPage() {
       <LevelBar level={level.level} percent={level.percent} seasonXp={sumXp(seasonEntries)} />
 
       {weightMetric ? (
-        <ul className="mt-6">
-          <MetricCard metric={weightMetric} values={weightValues} today={today} />
-        </ul>
+        <WeightCard metric={weightMetric} values={weightValues} today={today} />
       ) : null}
 
       <details className="mt-8 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800">

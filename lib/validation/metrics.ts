@@ -73,4 +73,4 @@ export const metricDefaults = {
 /** Быстрый ввод: дата и значения по показателям, пустые поля пропускаются. */
 export const quickEntryDateSchema = isoDateSchema
 
-export const QUICK_ENTRY_PREFIX = 'metric:'
+export { QUICK_ENTRY_PREFIX } from '@/lib/metrics/quick-entry'
