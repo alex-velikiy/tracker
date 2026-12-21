@@ -12,8 +12,8 @@ import {
 } from '@/app/finance/actions'
 import { Field, FormError, Select, SubmitButton, TextInput } from '@/components/ui/form'
 import { idleFormState, type FormState } from '@/lib/actions/state'
-import type { FinanceAccount, FinanceHolding } from '@/lib/types/domain'
-import { ACCOUNT_KIND_LABELS, ACCOUNT_KIND_ORDER } from '@/lib/validation/finance'
+import type { FinanceAccount, FinanceAccountKind, FinanceHolding } from '@/lib/types/domain'
+import { ACCOUNT_KIND_LABELS } from '@/lib/validation/finance'
 
 type Action = (state: FormState, formData: FormData) => Promise<FormState>
 
@@ -31,15 +31,33 @@ function useForm(action: Action, onSuccess?: () => void) {
   }, idleFormState)
 }
 
-function AccountFields({ account, errors, idKey }: { account?: FinanceAccount; errors?: Record<string, string>; idKey: string }) {
+function AccountFields({
+  account,
+  errors,
+  idKey,
+  kinds,
+}: {
+  account?: FinanceAccount
+  errors?: Record<string, string>
+  idKey: string
+  kinds: readonly FinanceAccountKind[]
+}) {
+  const crypto = kinds.includes('exchange')
+  // вид, который уже стоит у места, оставляем в списке, даже если он из другого раздела
+  const options = account && !kinds.includes(account.kind) ? [...kinds, account.kind] : kinds
   return (
     <div className="grid gap-4 sm:grid-cols-[1fr_11rem]">
-      <Field label="Название" htmlFor={`name-${idKey}`} hint="Например: Kaspi, Наличные, Bybit, MetaMask" error={errors?.name}>
+      <Field
+        label="Название"
+        htmlFor={`name-${idKey}`}
+        hint={crypto ? 'Например: Bybit, Binance, OKX, MetaMask, Tonkeeper' : 'Например: Kaspi, Halyk, Наличные, Депозит'}
+        error={errors?.name}
+      >
         <TextInput id={`name-${idKey}`} name="name" defaultValue={account?.name} maxLength={40} autoComplete="off" required />
       </Field>
       <Field label="Что это" htmlFor={`kind-${idKey}`} error={errors?.kind}>
-        <Select id={`kind-${idKey}`} name="kind" defaultValue={account?.kind ?? 'bank'}>
-          {ACCOUNT_KIND_ORDER.map((kind) => (
+        <Select id={`kind-${idKey}`} name="kind" defaultValue={account?.kind ?? kinds[0]}>
+          {options.map((kind) => (
             <option key={kind} value={kind}>
               {ACCOUNT_KIND_LABELS[kind]}
             </option>
@@ -50,7 +68,7 @@ function AccountFields({ account, errors, idKey }: { account?: FinanceAccount; e
   )
 }
 
-export function AddAccount() {
+export function AddAccount({ kinds, label }: { kinds: readonly FinanceAccountKind[]; label: string }) {
   const [open, setOpen] = useState(false)
   const [formKey, setFormKey] = useState(0)
   const [state, formAction] = useForm(createAccount, () => setFormKey((key) => key + 1))
@@ -63,14 +81,14 @@ export function AddAccount() {
         onClick={() => setOpen(true)}
         className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
       >
-        Добавить место
+        {label}
       </button>
     )
   }
 
   return (
     <form key={formKey} action={formAction} className="space-y-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-      <AccountFields errors={errors} idKey="new" />
+      <AccountFields errors={errors} idKey="new" kinds={kinds} />
       <FormError message={state.status === 'error' ? state.message : undefined} />
       <div className="flex gap-2">
         <SubmitButton pendingLabel="Добавляем…">Добавить</SubmitButton>
@@ -216,7 +234,15 @@ function HoldingRow({ holding }: { holding: FinanceHolding }) {
   )
 }
 
-export function AccountCard({ account, holdings }: { account: FinanceAccount; holdings: readonly FinanceHolding[] }) {
+export function AccountCard({
+  account,
+  holdings,
+  kinds,
+}: {
+  account: FinanceAccount
+  holdings: readonly FinanceHolding[]
+  kinds: readonly FinanceAccountKind[]
+}) {
   const [editing, setEditing] = useState(false)
   const [state, formAction] = useForm(updateAccount, () => setEditing(false))
   const errors = state.status === 'error' ? state.fieldErrors : undefined
@@ -245,7 +271,7 @@ export function AccountCard({ account, holdings }: { account: FinanceAccount; ho
       {editing ? (
         <form action={formAction} className="mt-3 space-y-3 border-t border-slate-200 pt-3 dark:border-slate-800">
           <input type="hidden" name="id" value={account.id} />
-          <AccountFields account={account} errors={errors} idKey={account.id} />
+          <AccountFields account={account} errors={errors} idKey={account.id} kinds={kinds} />
           <FormError message={state.status === 'error' ? state.message : undefined} />
           <SubmitButton pendingLabel="Сохраняем…">Сохранить</SubmitButton>
         </form>

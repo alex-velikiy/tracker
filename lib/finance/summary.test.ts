@@ -153,3 +153,16 @@ describe('история по месяцам', () => {
     expect(categoryTotals(flows, '2026-12').map((row) => row.category)).toEqual(['Устаз+', 'Зарплата', 'Еда'])
   })
 })
+
+describe('деньги и крипта отдельно', () => {
+  it('биржи и кошельки — крипта, остальное — деньги', async () => {
+    const { accountsOf } = await import('@/lib/finance/summary')
+    expect(accountsOf(accounts, 'crypto').map((item) => item.id)).toEqual(['bybit', 'mm'])
+    expect(accountsOf(accounts, 'money').map((item) => item.id)).toEqual(['kaspi', 'loan', 'friend'])
+    const money = summarizeFinance({ accounts: accountsOf(accounts, 'money'), holdings, balances, live })
+    expect(money.netUsd).toBeCloseTo(850)
+    expect(money.cryptoUsd).toBe(0)
+    const crypto = summarizeFinance({ accounts: accountsOf(accounts, 'crypto'), holdings, balances, live })
+    expect(crypto.netUsd).toBeCloseTo(2502)
+  })
+})

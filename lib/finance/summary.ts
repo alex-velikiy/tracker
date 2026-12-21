@@ -10,6 +10,20 @@ import type { FinanceAccount, FinanceAccountKind, FinanceBalance, FinanceHolding
 /** Откуда взялся курс — показываем, чтобы цифре можно было верить ровно настолько. */
 export type PriceSource = 'fixed' | 'manual' | 'live' | 'saved' | 'none'
 
+/**
+ * Деньги и крипта живут на разных страницах и не складываются в один итог:
+ * биржи и кошельки — крипта, всё остальное — обычные деньги.
+ */
+export type FinanceSection = 'money' | 'crypto'
+
+export function sectionOf(kind: FinanceAccountKind): FinanceSection {
+  return kind === 'exchange' || kind === 'wallet' ? 'crypto' : 'money'
+}
+
+export function accountsOf<T extends { kind: FinanceAccountKind }>(accounts: readonly T[], section: FinanceSection): T[] {
+  return accounts.filter((account) => sectionOf(account.kind) === section)
+}
+
 export function accountSign(kind: FinanceAccountKind): 1 | -1 {
   return kind === 'debt' ? -1 : 1
 }

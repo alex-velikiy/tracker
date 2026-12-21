@@ -33,6 +33,7 @@ async function userToday(): Promise<IsoDate> {
 
 function refresh() {
   revalidatePath('/finance')
+  revalidatePath('/finance/crypto')
   revalidatePath('/finance/setup')
   revalidatePath('/finance/flows')
 }

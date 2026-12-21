@@ -109,22 +109,15 @@ export const ACCOUNT_KIND_LABELS: Record<FinanceAccountKind, string> = {
   cash: 'Наличные',
   deposit: 'Депозит',
   exchange: 'Биржа',
-  wallet: 'Криптокошелёк',
+  wallet: 'Кошелёк',
   lent: 'Мне должны',
   debt: 'Я должен',
   other: 'Другое',
 }
 
-export const ACCOUNT_KIND_ORDER: readonly FinanceAccountKind[] = [
-  'bank',
-  'cash',
-  'deposit',
-  'exchange',
-  'wallet',
-  'lent',
-  'debt',
-  'other',
-]
+/** Какие виды мест предлагать на странице денег и на странице крипты. */
+export const MONEY_KIND_ORDER: readonly FinanceAccountKind[] = ['bank', 'cash', 'deposit', 'lent', 'debt', 'other']
+export const CRYPTO_KIND_ORDER: readonly FinanceAccountKind[] = ['exchange', 'wallet']
 
 export const FLOW_KIND_LABELS: Record<FinanceFlowKind, string> = {
   income: 'Доход',

@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/review', label: 'Разбор' },
   { href: '/overview', label: 'Обзор' },
   { href: '/finance', label: 'Финансы' },
+  { href: '/finance/crypto', label: 'Крипта' },
   { href: '/spheres', label: 'Сферы' },
   { href: '/tasks', label: 'События' },
   { href: '/history', label: 'История' },

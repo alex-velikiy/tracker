@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 
 import { ArchiveFlowButton, FlowForm } from '@/app/finance/flows/flow-form'
-import { HideMoney } from '@/app/finance/hide-money'
 import { SafetyNote } from '@/app/finance/safety-note'
+import { FinanceTabs } from '@/app/finance/tabs'
 import { Nav } from '@/components/nav'
 import { currentDate } from '@/lib/dates/day'
 import { listFinanceFlows } from '@/lib/db/finance'
@@ -43,19 +42,12 @@ export default async function FinanceFlowsPage() {
     <main className="mx-auto w-full max-w-2xl px-6 py-8">
       <Nav current="/finance" />
 
-      <div className="mt-8 space-y-2">
-        <Link href="/finance" className="text-xs text-slate-500 underline underline-offset-2 dark:text-slate-400">
-          ← Финансы
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Доход и расход</h1>
-          <HideMoney />
-        </div>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Доход по источникам и крупные траты. Каждую мелочь писать не нужно — достаточно того, что хочешь видеть
-          по месяцам. В долларах и тенге пересчитывается по курсу на день записи.
-        </p>
-      </div>
+      <h1 className="mt-8 text-2xl font-semibold text-slate-900 dark:text-slate-50">Финансы</h1>
+      <FinanceTabs current="/finance/flows" />
+      <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+        Доход по источникам и крупные траты. Каждую мелочь писать не нужно — достаточно того, что хочешь видеть по
+        месяцам. Пересчёт в тенге и доллары — по курсу на день записи. Ошибся — нажми «Убрать» и запиши заново.
+      </p>
 
       <div className="mt-6">
         <FlowForm today={today} categories={categories} />
