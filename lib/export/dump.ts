@@ -3,6 +3,10 @@ import { STATUS_LABELS } from '@/lib/format/status'
 import type {
   Book,
   Entry,
+  FinanceAccount,
+  FinanceBalance,
+  FinanceFlow,
+  FinanceHolding,
   Goal,
   Metric,
   MetricValue,
@@ -45,6 +49,11 @@ export type ExportDump = {
   workoutExercises: WorkoutExercise[]
   workoutSets: WorkoutSet[]
   weeklyReviews: WeeklyReview[]
+  /** Финансы: места, валюты и монеты в них, снимки сумм, доход и расход. */
+  financeAccounts: FinanceAccount[]
+  financeHoldings: FinanceHolding[]
+  financeBalances: FinanceBalance[]
+  financeFlows: FinanceFlow[]
 }
 
 export function buildDump(input: {
@@ -63,6 +72,10 @@ export function buildDump(input: {
   workoutExercises?: readonly WorkoutExercise[]
   workoutSets?: readonly WorkoutSet[]
   weeklyReviews?: readonly WeeklyReview[]
+  financeAccounts?: readonly FinanceAccount[]
+  financeHoldings?: readonly FinanceHolding[]
+  financeBalances?: readonly FinanceBalance[]
+  financeFlows?: readonly FinanceFlow[]
 }): ExportDump {
   return {
     version: EXPORT_VERSION,
@@ -83,6 +96,10 @@ export function buildDump(input: {
     workoutExercises: [...(input.workoutExercises ?? [])],
     workoutSets: [...(input.workoutSets ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
     weeklyReviews: [...(input.weeklyReviews ?? [])].sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
+    financeAccounts: [...(input.financeAccounts ?? [])],
+    financeHoldings: [...(input.financeHoldings ?? [])],
+    financeBalances: [...(input.financeBalances ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
+    financeFlows: [...(input.financeFlows ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
   }
 }
 

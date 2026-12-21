@@ -142,6 +142,169 @@ export type Database = {
           },
         ]
       }
+      finance_accounts: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          sort_order: number
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          name: string
+          sort_order?: number
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          sort_order?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      finance_balances: {
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          holding_id: string
+          id: string
+          updated_at: string
+          usd_kzt: number | null
+          usd_value: number | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          date: string
+          holding_id: string
+          id?: string
+          updated_at?: string
+          usd_kzt?: number | null
+          usd_value?: number | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          holding_id?: string
+          id?: string
+          updated_at?: string
+          usd_kzt?: number | null
+          usd_value?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_balances_holding_fk"
+            columns: ["holding_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "finance_holdings"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      finance_flows: {
+        Row: {
+          amount: number
+          archived_at: string | null
+          category: string
+          created_at: string
+          currency: string
+          date: string
+          id: string
+          kind: string
+          usd_kzt: number | null
+          usd_value: number | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          archived_at?: string | null
+          category: string
+          created_at?: string
+          currency: string
+          date: string
+          id?: string
+          kind: string
+          usd_kzt?: number | null
+          usd_value?: number | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          archived_at?: string | null
+          category?: string
+          created_at?: string
+          currency?: string
+          date?: string
+          id?: string
+          kind?: string
+          usd_kzt?: number | null
+          usd_value?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      finance_holdings: {
+        Row: {
+          account_id: string
+          archived_at: string | null
+          asset: string
+          created_at: string
+          id: string
+          in_work: boolean
+          label: string | null
+          manual_price_usd: number | null
+          sort_order: number
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          archived_at?: string | null
+          asset: string
+          created_at?: string
+          id?: string
+          in_work?: boolean
+          label?: string | null
+          manual_price_usd?: number | null
+          sort_order?: number
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          archived_at?: string | null
+          asset?: string
+          created_at?: string
+          id?: string
+          in_work?: boolean
+          label?: string | null
+          manual_price_usd?: number | null
+          sort_order?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_holdings_account_fk"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "finance_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       goals: {
         Row: {
           archived_at: string | null

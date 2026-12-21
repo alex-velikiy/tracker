@@ -8,6 +8,7 @@ const LINKS = [
   { href: '/sport', label: 'Спорт' },
   { href: '/review', label: 'Разбор' },
   { href: '/overview', label: 'Обзор' },
+  { href: '/finance', label: 'Финансы' },
   { href: '/spheres', label: 'Сферы' },
   { href: '/tasks', label: 'События' },
   { href: '/history', label: 'История' },

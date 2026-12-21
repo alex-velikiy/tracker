@@ -245,3 +245,76 @@ export const weeklyReviewSchema = z.object({
   updatedAt: z.string(),
 })
 export type WeeklyReview = z.infer<typeof weeklyReviewSchema>
+
+/**
+ * Финансы (раздел 3.10 CLAUDE.md). Только названия мест и суммы: номеров
+ * карт, адресов кошельков и ключей здесь нет и быть не должно.
+ */
+export const financeAccountKindSchema = z.enum([
+  'bank',
+  'cash',
+  'deposit',
+  'exchange',
+  'wallet',
+  // мне должны: прибавляется к итогу, показывается отдельно
+  'lent',
+  // я должен: вычитается из итога
+  'debt',
+  'other',
+])
+export type FinanceAccountKind = z.infer<typeof financeAccountKindSchema>
+
+export type FinanceAccount = {
+  id: string
+  userId: string
+  name: string
+  kind: FinanceAccountKind
+  sortOrder: number
+  createdAt: string
+  archivedAt: string | null
+}
+
+export type FinanceHolding = {
+  id: string
+  userId: string
+  accountId: string
+  /** Тикер в верхнем регистре: KZT, USD, USDT, ETH. */
+  asset: string
+  label: string | null
+  inWork: boolean
+  manualPriceUsd: number | null
+  sortOrder: number
+  createdAt: string
+  archivedAt: string | null
+}
+
+export type FinanceBalance = {
+  id: string
+  userId: string
+  holdingId: string
+  date: string
+  amount: number
+  /** Стоимость в долларах по курсу на момент ввода; null — курса не было. */
+  usdValue: number | null
+  /** Тенге за доллар на момент ввода. */
+  usdKzt: number | null
+  createdAt: string
+  updatedAt: string
+}
+
+export const financeFlowKindSchema = z.enum(['income', 'expense'])
+export type FinanceFlowKind = z.infer<typeof financeFlowKindSchema>
+
+export type FinanceFlow = {
+  id: string
+  userId: string
+  date: string
+  kind: FinanceFlowKind
+  category: string
+  amount: number
+  currency: string
+  usdValue: number | null
+  usdKzt: number | null
+  createdAt: string
+  archivedAt: string | null
+}

@@ -1,10 +1,16 @@
 import type { Database } from '@/lib/supabase/database.types'
 import {
   bookStatusSchema,
+  financeAccountKindSchema,
+  financeFlowKindSchema,
   metricSourceSchema,
   planScopeSchema,
   type Book,
   type Entry,
+  type FinanceAccount,
+  type FinanceBalance,
+  type FinanceFlow,
+  type FinanceHolding,
   type Goal,
   type Metric,
   type MetricValue,
@@ -40,6 +46,10 @@ type PlanItemRow = Tables['plan_items']['Row']
 type WorkoutDayRow = Tables['workout_days']['Row']
 type WorkoutExerciseRow = Tables['workout_exercises']['Row']
 type WorkoutSetRow = Tables['workout_sets']['Row']
+type FinanceAccountRow = Tables['finance_accounts']['Row']
+type FinanceHoldingRow = Tables['finance_holdings']['Row']
+type FinanceBalanceRow = Tables['finance_balances']['Row']
+type FinanceFlowRow = Tables['finance_flows']['Row']
 
 export function toSphere(row: SphereRow): Sphere {
   return {
@@ -262,5 +272,64 @@ export function toWeeklyReview(row: WeeklyReviewRow): WeeklyReview {
     gotInWay: row.got_in_way,
     focus: row.focus,
     updatedAt: row.updated_at,
+  }
+}
+
+export function toFinanceAccount(row: FinanceAccountRow): FinanceAccount {
+  const kind = financeAccountKindSchema.safeParse(row.kind)
+  return {
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    kind: kind.success ? kind.data : 'other',
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    archivedAt: row.archived_at,
+  }
+}
+
+export function toFinanceHolding(row: FinanceHoldingRow): FinanceHolding {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    accountId: row.account_id,
+    asset: row.asset,
+    label: row.label,
+    inWork: row.in_work,
+    manualPriceUsd: toNumberOrNull(row.manual_price_usd),
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    archivedAt: row.archived_at,
+  }
+}
+
+export function toFinanceBalance(row: FinanceBalanceRow): FinanceBalance {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    holdingId: row.holding_id,
+    date: row.date,
+    amount: toNumberOrNull(row.amount) ?? 0,
+    usdValue: toNumberOrNull(row.usd_value),
+    usdKzt: toNumberOrNull(row.usd_kzt),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+export function toFinanceFlow(row: FinanceFlowRow): FinanceFlow {
+  const kind = financeFlowKindSchema.safeParse(row.kind)
+  return {
+    id: row.id,
+    userId: row.user_id,
+    date: row.date,
+    kind: kind.success ? kind.data : 'expense',
+    category: row.category,
+    amount: toNumberOrNull(row.amount) ?? 0,
+    currency: row.currency,
+    usdValue: toNumberOrNull(row.usd_value),
+    usdKzt: toNumberOrNull(row.usd_kzt),
+    createdAt: row.created_at,
+    archivedAt: row.archived_at,
   }
 }

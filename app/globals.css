@@ -66,3 +66,11 @@ body {
     --viz-surface: #0a0a0a;
   }
 }
+
+/*
+ * «Скрыть суммы» на странице финансов: открыл трекер при людях — цифры
+ * размыты. Флаг ставит app/finance/hide-money.tsx на <html>.
+ */
+[data-hide-money] .money {
+  filter: blur(7px);
+}
