@@ -1,6 +1,6 @@
 import type { IsoDate } from '@/lib/dates/day'
 import { accountSign } from '@/lib/finance/summary'
-import type { FinanceAccount, FinanceBalance, FinanceFlow, FinanceHolding } from '@/lib/types/domain'
+import type { FinanceAccount, FinanceBalance, FinanceHolding } from '@/lib/types/domain'
 
 /**
  * История по месяцам. Считается по суммам и курсам, сохранённым в момент
@@ -107,56 +107,4 @@ export function monthlyNetWorth(input: {
 
     return { month, usd: any ? usd : null, kzt: any && kztKnown ? kzt : null, partial }
   })
-}
-
-export type FlowMonth = {
-  month: Month
-  incomeUsd: number
-  expenseUsd: number
-  incomeKzt: number
-  expenseKzt: number
-  /** Записи без курса — не вошли в суммы в той валюте, где курса нет. */
-  unpriced: number
-}
-
-export function monthlyFlows(input: { flows: readonly FinanceFlow[]; today: IsoDate; months: number }): FlowMonth[] {
-  const months = lastMonths(input.today, input.months)
-  const byMonth = new Map<Month, FlowMonth>(
-    months.map((month) => [month, { month, incomeUsd: 0, expenseUsd: 0, incomeKzt: 0, expenseKzt: 0, unpriced: 0 }]),
-  )
-  for (const flow of input.flows) {
-    if (flow.archivedAt !== null) continue
-    const row = byMonth.get(monthOf(flow.date))
-    if (!row) continue
-    const usd = flow.currency === 'USD' ? flow.amount : flow.usdValue
-    const kzt = kztOf(flow.currency, flow.amount, usd, flow.usdKzt)
-    if (usd === null || kzt === null) row.unpriced += 1
-    if (flow.kind === 'income') {
-      row.incomeUsd += usd ?? 0
-      row.incomeKzt += kzt ?? 0
-    } else {
-      row.expenseUsd += usd ?? 0
-      row.expenseKzt += kzt ?? 0
-    }
-  }
-  return months.map((month) => byMonth.get(month) as FlowMonth)
-}
-
-export type CategoryTotal = { category: string; kind: FinanceFlow['kind']; kzt: number; usd: number; count: number }
-
-/** Суммы по категориям за месяц, крупные сверху. */
-export function categoryTotals(flows: readonly FinanceFlow[], month: Month): CategoryTotal[] {
-  const map = new Map<string, CategoryTotal>()
-  for (const flow of flows) {
-    if (flow.archivedAt !== null || monthOf(flow.date) !== month) continue
-    const key = `${flow.kind}:${flow.category.toLowerCase()}`
-    const usd = flow.currency === 'USD' ? flow.amount : (flow.usdValue ?? 0)
-    const kzt = kztOf(flow.currency, flow.amount, usd, flow.usdKzt) ?? 0
-    const row = map.get(key) ?? { category: flow.category, kind: flow.kind, kzt: 0, usd: 0, count: 0 }
-    row.kzt += kzt
-    row.usd += usd
-    row.count += 1
-    map.set(key, row)
-  }
-  return [...map.values()].sort((a, b) => b.kzt - a.kzt || b.usd - a.usd)
 }

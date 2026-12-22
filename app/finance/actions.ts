@@ -6,15 +6,15 @@ import { validationFailed, type FormState } from '@/lib/actions/state'
 import { currentDate, type IsoDate } from '@/lib/dates/day'
 import { listFinanceAccounts, listFinanceBalances, listFinanceHoldings } from '@/lib/db/finance'
 import { getUserSettings } from '@/lib/db/spheres'
+import { isFiat } from '@/lib/finance/assets'
 import { fetchLiveRates } from '@/lib/finance/rates'
-import { kztPerUsd, priceUsd, savedRates, type PriceBook } from '@/lib/finance/summary'
+import { kztPerUsd, priceUsd, savedRates, sectionOf, type PriceBook } from '@/lib/finance/summary'
 import { requireUser } from '@/lib/supabase/auth'
 import { createClient } from '@/lib/supabase/server'
 import {
   accountInputSchema,
   accountUpdateSchema,
   archiveSchema,
-  flowInputSchema,
   holdingInputSchema,
   holdingUpdateSchema,
   parseAmount,
@@ -35,7 +35,18 @@ function refresh() {
   revalidatePath('/finance')
   revalidatePath('/finance/crypto')
   revalidatePath('/finance/setup')
-  revalidatePath('/finance/flows')
+}
+
+/**
+ * Деньги и крипта не смешиваются: в банк, наличные, депозит — только обычные
+ * валюты, на биржу и в кошелёк — только монеты. Возвращает ошибку поля или null.
+ */
+async function checkAssetFits(accountId: string, asset: string): Promise<string | null> {
+  const account = (await listFinanceAccounts()).find((item) => item.id === accountId)
+  if (!account) return 'Место не найдено — обнови страницу'
+  if (sectionOf(account.kind) === 'money' && !isFiat(asset)) return 'Крипту добавляй во вкладке «Крипта»'
+  if (sectionOf(account.kind) === 'crypto' && isFiat(asset)) return 'Тенге и доллары добавляй во вкладке «Деньги»'
+  return null
 }
 
 async function priceBook(assets: readonly string[]): Promise<PriceBook> {
@@ -76,6 +87,12 @@ export async function updateAccount(_prev: FormState, formData: FormData): Promi
   })
   if (!parsed.success) return validationFailed(parsed.error)
 
+  const current = (await listFinanceAccounts()).find((item) => item.id === parsed.data.id)
+  if (!current) return { status: 'error', message: 'Место не найдено — обнови страницу' }
+  if (sectionOf(current.kind) !== sectionOf(parsed.data.kind)) {
+    return { status: 'error', message: 'Банк не может стать биржей и наоборот — создай новое место', fieldErrors: { kind: 'Вид из другого раздела' } }
+  }
+
   await requireUser()
   const supabase = await createClient()
   const { error } = await supabase
@@ -111,8 +128,12 @@ export async function createHolding(_prev: FormState, formData: FormData): Promi
     label: formData.get('label'),
     inWork: formData.get('inWork'),
     manualPriceUsd: formData.get('manualPriceUsd'),
+    apr: formData.get('apr'),
   })
   if (!parsed.success) return validationFailed(parsed.error)
+
+  const misfit = await checkAssetFits(parsed.data.accountId, parsed.data.asset)
+  if (misfit) return { status: 'error', message: misfit, fieldErrors: { asset: misfit } }
 
   const user = await requireUser()
   const supabase = await createClient()
@@ -126,6 +147,7 @@ export async function createHolding(_prev: FormState, formData: FormData): Promi
       label: parsed.data.label ?? null,
       in_work: parsed.data.inWork,
       manual_price_usd: parsed.data.manualPriceUsd ?? null,
+      apr: parsed.data.apr ?? null,
       sort_order: existing.filter((holding) => holding.accountId === parsed.data.accountId).length,
     })
     .select('id')
@@ -157,8 +179,14 @@ export async function updateHolding(_prev: FormState, formData: FormData): Promi
     label: formData.get('label'),
     inWork: formData.get('inWork'),
     manualPriceUsd: formData.get('manualPriceUsd'),
+    apr: formData.get('apr'),
   })
   if (!parsed.success) return validationFailed(parsed.error)
+
+  const holding = (await listFinanceHoldings()).find((item) => item.id === parsed.data.id)
+  if (!holding) return { status: 'error', message: 'Не найдено — обнови страницу' }
+  const misfit = await checkAssetFits(holding.accountId, parsed.data.asset)
+  if (misfit) return { status: 'error', message: misfit, fieldErrors: { asset: misfit } }
 
   await requireUser()
   const supabase = await createClient()
@@ -169,6 +197,7 @@ export async function updateHolding(_prev: FormState, formData: FormData): Promi
       label: parsed.data.label ?? null,
       in_work: parsed.data.inWork,
       manual_price_usd: parsed.data.manualPriceUsd ?? null,
+      apr: parsed.data.apr ?? null,
     })
     .eq('id', parsed.data.id)
   if (error) return { status: 'error', message: `Не сохранилось: ${error.message}` }
@@ -253,61 +282,4 @@ export async function saveBalances(_prev: FormState, formData: FormData): Promis
 
   refresh()
   return { status: 'success', message: `Сохранено: ${writes.length}` }
-}
-
-// --- Доход и расход --------------------------------------------------------
-
-export async function addFlow(_prev: FormState, formData: FormData): Promise<FormState> {
-  const parsed = flowInputSchema.safeParse({
-    date: formData.get('date'),
-    kind: formData.get('kind'),
-    category: formData.get('category'),
-    amount: formData.get('amount'),
-    currency: formData.get('currency'),
-  })
-  if (!parsed.success) return validationFailed(parsed.error)
-
-  const today = await userToday()
-  if (parsed.data.date > today) {
-    return { status: 'error', message: 'Дата в будущем', fieldErrors: { date: 'Не позже сегодня' } }
-  }
-
-  const user = await requireUser()
-  const book = await priceBook([parsed.data.currency])
-  const { price } = priceUsd({ asset: parsed.data.currency, manualPriceUsd: null }, book)
-  const kzt = kztPerUsd(book).rate
-  const usd =
-    parsed.data.currency === 'KZT'
-      ? kzt === null
-        ? null
-        : parsed.data.amount / kzt
-      : price === null
-        ? null
-        : parsed.data.amount * price
-
-  const supabase = await createClient()
-  const { error } = await supabase.from('finance_flows').insert({
-    user_id: user.id,
-    date: parsed.data.date,
-    kind: parsed.data.kind,
-    category: parsed.data.category,
-    amount: parsed.data.amount,
-    currency: parsed.data.currency,
-    usd_value: usd === null ? null : Math.round(usd * 100) / 100,
-    usd_kzt: kzt,
-  })
-  if (error) return { status: 'error', message: `Не сохранилось: ${error.message}` }
-
-  refresh()
-  return { status: 'success' }
-}
-
-export async function archiveFlow(formData: FormData): Promise<void> {
-  const parsed = archiveSchema.safeParse({ id: formData.get('id') })
-  if (!parsed.success) return
-
-  await requireUser()
-  const supabase = await createClient()
-  await supabase.from('finance_flows').update({ archived_at: new Date().toISOString() }).eq('id', parsed.data.id)
-  refresh()
 }

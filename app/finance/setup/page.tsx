@@ -20,7 +20,7 @@ const TEXT: Record<FinanceSection, { title: string; back: string; backHref: stri
     backHref: '/finance',
     add: 'Добавить место',
     intro:
-      'Место — где лежат деньги: банк, наличные, депозит, кто кому должен. В месте — валюты: в Kaspi тенге, дома доллары. Биржи и кошельки с криптой — в разделе «Крипта».',
+      'Место — где лежат деньги: банк, наличные, депозит, кто кому должен. В месте — валюты: в Kaspi тенге, дома доллары. Депозит можно завести отдельным местом или отметить галочкой у суммы, а процент годовых — вписать, чтобы видеть, сколько капает. Биржи и кошельки — в разделе «Крипта».',
     empty: 'Мест пока нет. Начни с основного: Kaspi, наличные.',
   },
   crypto: {
@@ -53,7 +53,7 @@ export default async function FinanceSetupPage({ searchParams }: { searchParams:
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-8">
       <Nav current={section === 'crypto' ? '/finance/crypto' : '/finance'} />
-      <AssetHints />
+      {section === 'crypto' ? <AssetHints /> : null}
 
       <div className="mt-8 space-y-2">
         <Link href={text.backHref} className="text-xs text-slate-500 underline underline-offset-2 dark:text-slate-400">

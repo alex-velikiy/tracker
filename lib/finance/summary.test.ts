@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { categoryTotals, lastMonths, monthEnd, monthlyFlows, monthlyNetWorth } from '@/lib/finance/history'
+import { lastMonths, monthEnd, monthlyNetWorth } from '@/lib/finance/history'
 import type { LiveRates } from '@/lib/finance/rates'
 import { priceUsd, savedRates, summarizeFinance } from '@/lib/finance/summary'
-import type { FinanceAccount, FinanceAccountKind, FinanceBalance, FinanceFlow, FinanceHolding } from '@/lib/types/domain'
+import type { FinanceAccount, FinanceAccountKind, FinanceBalance, FinanceHolding } from '@/lib/types/domain'
 
 const U = '00000000-0000-0000-0000-000000000000'
 
@@ -20,6 +20,7 @@ function holding(id: string, accountId: string, asset: string, extra: Partial<Fi
     label: null,
     inWork: false,
     manualPriceUsd: null,
+    apr: null,
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00Z',
     archivedAt: null,
@@ -135,23 +136,6 @@ describe('история по месяцам', () => {
     const points = monthlyNetWorth({ accounts, holdings, balances, today: '2026-12-21', months: 1 })
     expect(points[0].partial).toBe(true)
   })
-
-  it('доход и расход по месяцам и категориям', () => {
-    const flow = (id: string, date: string, kind: FinanceFlow['kind'], category: string, amount: number, currency: string, usdValue: number | null): FinanceFlow => ({
-      id, userId: U, date, kind, category, amount, currency, usdValue, usdKzt: 500, createdAt: date, archivedAt: null,
-    })
-    const flows = [
-      flow('1', '2026-12-05', 'income', 'Устаз+', 500000, 'KZT', 1000),
-      flow('2', '2026-12-06', 'income', 'Зарплата', 200, 'USD', 200),
-      flow('3', '2026-12-07', 'expense', 'Еда', 50000, 'KZT', 100),
-      flow('4', '2026-11-07', 'expense', 'Еда', 25000, 'KZT', 50),
-      { ...flow('5', '2026-12-08', 'expense', 'Ошибка', 999999, 'KZT', 2000), archivedAt: '2026-12-09T00:00:00Z' },
-    ]
-    const months = monthlyFlows({ flows, today: '2026-12-21', months: 2 })
-    expect(months[0]).toMatchObject({ month: '2026-11', expenseKzt: 25000 })
-    expect(months[1]).toMatchObject({ month: '2026-12', incomeKzt: 600000, incomeUsd: 1200, expenseKzt: 50000 })
-    expect(categoryTotals(flows, '2026-12').map((row) => row.category)).toEqual(['Устаз+', 'Зарплата', 'Еда'])
-  })
 })
 
 describe('деньги и крипта отдельно', () => {
@@ -164,5 +148,24 @@ describe('деньги и крипта отдельно', () => {
     expect(money.cryptoUsd).toBe(0)
     const crypto = summarizeFinance({ accounts: accountsOf(accounts, 'crypto'), holdings, balances, live })
     expect(crypto.netUsd).toBeCloseTo(2502)
+  })
+})
+
+describe('депозиты и процент', () => {
+  it('депозит — место вида «Депозит» или галочка; можно тратить = свои минус депозиты', () => {
+    const accs = [account('kaspi', 'Kaspi', 'bank'), account('dep', 'Halyk депозит', 'deposit')]
+    const hs = [
+      holding('free', 'kaspi', 'KZT'),
+      holding('kaspi-dep', 'kaspi', 'KZT', { inWork: true, apr: 12 }),
+      holding('halyk', 'dep', 'KZT', { apr: 15 }),
+    ]
+    const bs = [balance('free', '2026-12-20', 100000, 200), balance('kaspi-dep', '2026-12-20', 500000, 1000), balance('halyk', '2026-12-20', 1000000, 2000)]
+    const s = summarizeFinance({ accounts: accs, holdings: hs, balances: bs, live })
+    expect(s.ownUsd).toBeCloseTo(3200)
+    expect(s.inWorkUsd).toBeCloseTo(3000)
+    expect(s.freeUsd).toBeCloseTo(200)
+    // 1000 × 12 % / 12 + 2000 × 15 % / 12 = 10 + 25
+    expect(s.monthlyInterestUsd).toBeCloseTo(35)
+    expect(s.accounts.find((view) => view.account.id === 'dep')?.holdings[0].saved).toBe(true)
   })
 })

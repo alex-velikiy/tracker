@@ -24,8 +24,7 @@ const setupLinkClass =
  * местам, что в работе. С обычными деньгами в один итог не складывается.
  */
 export default async function FinanceCryptoPage({ searchParams }: { searchParams: Promise<{ cur?: string }> }) {
-  await requireUser()
-  const { cur } = await searchParams
+  const [, { cur }] = await Promise.all([requireUser(), searchParams])
   const currency = cur === 'kzt' ? 'kzt' : 'usd'
 
   const data = await loadSection('crypto', currency)
@@ -34,7 +33,6 @@ export default async function FinanceCryptoPage({ searchParams }: { searchParams
   const hasAccounts = data.accounts.some((account) => account.archivedAt === null)
   const history = historyBars(data.history, currency === 'kzt' && kzt !== null ? 'kzt' : 'usd')
   const coins = [...summary.coins, ...(summary.dust ? [summary.dust] : [])]
-  const freeUsd = summary.ownUsd - summary.inWorkUsd
 
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-8">
@@ -90,8 +88,19 @@ export default async function FinanceCryptoPage({ searchParams }: { searchParams
               </div>
               <div>
                 <dt className="text-xs text-slate-500 dark:text-slate-400">Свободно</dt>
-                <dd className="money text-slate-900 dark:text-slate-50">{formatUsd(freeUsd)}</dd>
+                <dd className="money text-slate-900 dark:text-slate-50">{formatUsd(summary.freeUsd)}</dd>
               </div>
+              {summary.monthlyInterestUsd > 0 ? (
+                <div>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Капает в месяц, примерно</dt>
+                  <dd className="money text-emerald-700 dark:text-emerald-400">
+                    +{formatUsd(summary.monthlyInterestUsd)}
+                    {kzt !== null ? (
+                      <span className="text-slate-500 dark:text-slate-400"> · {formatKzt(summary.monthlyInterestUsd * kzt)}</span>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
             {summary.unpriced.length > 0 ? (
@@ -141,10 +150,10 @@ export default async function FinanceCryptoPage({ searchParams }: { searchParams
           <section className="mt-8">
             <h2 className="text-sm font-medium text-slate-500 dark:text-slate-400">Где сколько лежит</h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Пиши количество монет, а не доллары: 0,35 ETH, 1200 USDT. Поправил — сохрани, прошлое останется в истории.
+              Пиши количество монет, а не доллары: 0,35 ETH, 1200 USDT. Поправил — сохрани, прошлое останется в истории. «В работе» и процент годовых отмечаются в настройках.
             </p>
             <div className="mt-3">
-              <BalancesForm groups={data.groups} />
+              <BalancesForm sections={data.sections} />
             </div>
           </section>
 
@@ -169,7 +178,7 @@ export default async function FinanceCryptoPage({ searchParams }: { searchParams
         </p>
         <p>
           {data.live.fetchedAt
-            ? 'Курсы живые (CoinGecko), обновляются раз в 10 минут. Туда уходят только названия монет, без сумм. Стейблы считаются по 1 $.'
+            ? 'Курсы живые (CoinGecko), обновляются раз в 10 минут. Туда уходят только названия монет, без сумм. Стейблы считаются по 1 $. «Капает в месяц» — простой расчёт по проценту годовых.'
             : 'Курсы сейчас недоступны — посчитано по последним сохранённым.'}
         </p>
         <SafetyNote />

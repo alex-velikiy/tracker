@@ -261,6 +261,7 @@ export type Database = {
       finance_holdings: {
         Row: {
           account_id: string
+          apr: number | null
           archived_at: string | null
           asset: string
           created_at: string
@@ -273,6 +274,7 @@ export type Database = {
         }
         Insert: {
           account_id: string
+          apr?: number | null
           archived_at?: string | null
           asset: string
           created_at?: string
@@ -285,6 +287,7 @@ export type Database = {
         }
         Update: {
           account_id?: string
+          apr?: number | null
           archived_at?: string | null
           asset?: string
           created_at?: string

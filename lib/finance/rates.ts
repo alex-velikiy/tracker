@@ -6,7 +6,7 @@ import { COINGECKO_IDS, FIAT, isFiat, isStablecoin } from '@/lib/finance/assets'
  *   * крипта — CoinGecko simple/price, незнакомый тикер ищется через /search.
  *
  * В API уходят только тикеры (USDT, ETH), никаких сумм и данных пользователя.
- * Ответы кешируются в памяти инстанса на 10 минут. Если API недоступно,
+ * Ответы кешируются в Data Cache Next и в памяти инстанса на 10 минут. Если API недоступно,
  * страница не падает: недостающие курсы берутся из последних сохранённых
  * снимков или из ручной цены (lib/finance/value.ts).
  */
@@ -84,7 +84,15 @@ async function getJson(fetchImpl: Fetch, url: string, ttl: number, now: number):
     const headers: Record<string, string> = { accept: 'application/json' }
     const demoKey = process.env.COINGECKO_DEMO_API_KEY
     if (demoKey && url.startsWith(COINGECKO)) headers['x-cg-demo-api-key'] = demoKey
-    const response = await fetchImpl(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) })
+    // Курсы публичные, без данных пользователя, поэтому их можно класть в общий
+    // кеш Next (Data Cache): он живёт между вызовами функций, в отличие от
+    // памяти инстанса, и страница не ждёт внешний API при каждом открытии.
+    const init: RequestInit & { next?: { revalidate: number } } = {
+      headers,
+      next: { revalidate: Math.round(ttl / 1000) },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    }
+    const response = await fetchImpl(url, init)
     if (!response.ok) return hit?.value ?? null
     const value: unknown = await response.json()
     cache.set(url, { at: now, value })

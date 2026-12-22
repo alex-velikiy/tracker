@@ -4,45 +4,32 @@ import Link from 'next/link'
 import { BalancesForm } from '@/app/finance/balances-form'
 import { HistoryCard } from '@/app/finance/history-card'
 import { historyBars, loadSection } from '@/app/finance/load'
-import { MonthBars } from '@/app/finance/month-bars'
 import { SafetyNote } from '@/app/finance/safety-note'
 import { FinanceTabs } from '@/app/finance/tabs'
 import { Nav } from '@/components/nav'
-import { listFinanceFlows } from '@/lib/db/finance'
-import { formatKzt, formatUsd, monthLabel } from '@/lib/finance/format'
-import { addMonths, monthlyFlows, monthOf } from '@/lib/finance/history'
-import { share } from '@/lib/finance/summary'
+import { formatKzt, formatUsd } from '@/lib/finance/format'
 import { requireUser } from '@/lib/supabase/auth'
 
 export const metadata: Metadata = {
   title: 'Финансы — Tracker',
 }
 
-const FLOW_MONTHS = 6
-
 const setupLinkClass =
   'rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
 
 /**
- * Обычные деньги: банк, наличные, депозит, долги. Крипта — на своей
- * странице и в этот итог не входит.
+ * Обычные деньги: что можно тратить и что лежит в сохранности (депозиты,
+ * с процентом). Крипта — на своей странице и в этот итог не входит.
  */
 export default async function FinanceMoneyPage({ searchParams }: { searchParams: Promise<{ cur?: string }> }) {
-  await requireUser()
-  const { cur } = await searchParams
+  const [, { cur }] = await Promise.all([requireUser(), searchParams])
   const currency = cur === 'usd' ? 'usd' : 'kzt'
 
   const data = await loadSection('money', currency)
-  const { summary, today } = data
+  const { summary } = data
   const kzt = summary.kztPerUsd
   const hasAccounts = data.accounts.some((account) => account.archivedAt === null)
-
-  const flows = await listFinanceFlows(`${addMonths(monthOf(today), -(FLOW_MONTHS - 1))}-01`)
-  const flowMonths = monthlyFlows({ flows, today, months: FLOW_MONTHS })
-  const thisMonth = flowMonths.at(-1)
-  const hasFlows = flowMonths.some((month) => month.incomeUsd > 0 || month.expenseUsd > 0)
   const inKzt = currency === 'kzt' && kzt !== null
-  const flowText = (kztValue: number, usdValue: number) => (inKzt ? formatKzt(kztValue) : formatUsd(usdValue))
 
   const main = (usd: number) => (kzt !== null ? formatKzt(usd * kzt) : formatUsd(usd))
   const both = (usd: number) => (kzt !== null ? `${formatKzt(usd * kzt)} · ${formatUsd(usd)}` : formatUsd(usd))
@@ -63,8 +50,8 @@ export default async function FinanceMoneyPage({ searchParams }: { searchParams:
       {!hasAccounts ? (
         <div className="mt-6 space-y-3">
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Обычные деньги: банк, наличные, депозит, кто кому должен. Итог в тенге и долларах, где сколько лежит и
-            как менялось по месяцам. Крипта считается отдельно, во вкладке «Крипта».
+            Обычные деньги: сколько можно тратить и сколько лежит в сохранности на депозитах, с процентом, который
+            капает. Крипта считается отдельно, во вкладке «Крипта».
           </p>
           <SafetyNote />
           <Link
@@ -76,58 +63,77 @@ export default async function FinanceMoneyPage({ searchParams }: { searchParams:
         </div>
       ) : (
         <>
-          <section className="mt-6 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-            <p className="text-sm text-slate-500 dark:text-slate-400">Всего денег чистыми</p>
-            <p className="money mt-1 text-3xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
-              {main(summary.netUsd)}
-            </p>
-            {kzt !== null ? (
-              <p className="money text-sm tabular-nums text-slate-600 dark:text-slate-300">{formatUsd(summary.netUsd)}</p>
-            ) : null}
-
-            {summary.inWorkUsd > 0 || summary.lentUsd > 0 || summary.debtUsd > 0 ? (
-              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-                {summary.inWorkUsd > 0 ? (
-                  <div>
-                    <dt className="text-xs text-slate-500 dark:text-slate-400">В работе (депозит и т. п.)</dt>
-                    <dd className="text-slate-900 dark:text-slate-50">
-                      {share(summary.inWorkUsd, summary.ownUsd)} %{' '}
-                      <span className="money text-slate-500 dark:text-slate-400">· {main(summary.inWorkUsd)}</span>
-                    </dd>
-                  </div>
-                ) : null}
-                {summary.lentUsd > 0 ? (
-                  <div>
-                    <dt className="text-xs text-slate-500 dark:text-slate-400">Мне должны</dt>
-                    <dd className="money text-slate-900 dark:text-slate-50">{both(summary.lentUsd)}</dd>
-                  </div>
-                ) : null}
-                {summary.debtUsd > 0 ? (
-                  <div>
-                    <dt className="text-xs text-slate-500 dark:text-slate-400">Я должен</dt>
-                    <dd className="money text-red-700 dark:text-red-400">{both(summary.debtUsd)}</dd>
-                  </div>
-                ) : null}
-              </dl>
-            ) : null}
-
-            {summary.unpriced.length > 0 ? (
-              <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">
-                Без курса и не в итоге: {summary.unpriced.join(', ')}.
+          <section className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Можно тратить</p>
+              <p className="money mt-1 text-3xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
+                {main(summary.freeUsd)}
               </p>
-            ) : null}
-            {summary.empty > 0 ? (
-              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Без суммы: {summary.empty} — впиши ниже.</p>
-            ) : null}
+              {kzt !== null ? (
+                <p className="money text-sm tabular-nums text-slate-600 dark:text-slate-300">{formatUsd(summary.freeUsd)}</p>
+              ) : null}
+            </div>
+            <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Всего с депозитами</p>
+              <p className="money mt-1 text-3xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
+                {main(summary.ownUsd)}
+              </p>
+              {kzt !== null ? (
+                <p className="money text-sm tabular-nums text-slate-600 dark:text-slate-300">{formatUsd(summary.ownUsd)}</p>
+              ) : null}
+            </div>
           </section>
+
+          <dl className="mt-3 space-y-1 text-sm">
+            {summary.inWorkUsd > 0 ? (
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">На депозитах</dt>
+                <dd className="money tabular-nums text-slate-900 dark:text-slate-50">{main(summary.inWorkUsd)}</dd>
+              </div>
+            ) : null}
+            {summary.monthlyInterestUsd > 0 ? (
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Капает в месяц, примерно</dt>
+                <dd className="money tabular-nums text-emerald-700 dark:text-emerald-400">+{main(summary.monthlyInterestUsd)}</dd>
+              </div>
+            ) : null}
+            {summary.lentUsd > 0 ? (
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Мне должны</dt>
+                <dd className="money tabular-nums text-slate-900 dark:text-slate-50">{both(summary.lentUsd)}</dd>
+              </div>
+            ) : null}
+            {summary.debtUsd > 0 ? (
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Я должен</dt>
+                <dd className="money tabular-nums text-red-700 dark:text-red-400">{both(summary.debtUsd)}</dd>
+              </div>
+            ) : null}
+            {summary.lentUsd > 0 || summary.debtUsd > 0 ? (
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Чистыми, с долгами</dt>
+                <dd className="money tabular-nums text-slate-900 dark:text-slate-50">{main(summary.netUsd)}</dd>
+              </div>
+            ) : null}
+          </dl>
+
+          {summary.unpriced.length > 0 ? (
+            <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">
+              Без курса и не в итоге: {summary.unpriced.join(', ')}.
+            </p>
+          ) : null}
+          {summary.empty > 0 ? (
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Без суммы: {summary.empty} — впиши ниже.</p>
+          ) : null}
 
           <section className="mt-8">
             <h2 className="text-sm font-medium text-slate-500 dark:text-slate-400">Где сколько лежит</h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Поменялась сумма — поправь цифру и сохрани. Прошлые суммы останутся в истории.
+              Поменялась сумма — поправь цифру и сохрани. Прошлые суммы останутся в истории. Депозит отмечается
+              галочкой в настройках места.
             </p>
             <div className="mt-3">
-              <BalancesForm groups={data.groups} />
+              <BalancesForm sections={data.sections} />
             </div>
           </section>
 
@@ -142,44 +148,6 @@ export default async function FinanceMoneyPage({ searchParams }: { searchParams:
         </>
       )}
 
-      <section className="mt-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-medium text-slate-500 dark:text-slate-400">Доход и расход</h2>
-          <Link href="/finance/flows" className="text-xs text-slate-500 underline-offset-2 hover:underline dark:text-slate-400">
-            записать →
-          </Link>
-        </div>
-        {!hasFlows ? (
-          <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-            Записей пока нет. Доход и крупные траты пишутся во вкладке «Доход и расход» — здесь появятся столбики по
-            месяцам.
-          </p>
-        ) : (
-          <div className="mt-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-            {thisMonth ? (
-              <p className="money text-sm text-slate-700 dark:text-slate-200">
-                {monthLabel(thisMonth.month, false)}: доход {flowText(thisMonth.incomeKzt, thisMonth.incomeUsd)}, расход{' '}
-                {flowText(thisMonth.expenseKzt, thisMonth.expenseUsd)}, осталось{' '}
-                {flowText(thisMonth.incomeKzt - thisMonth.expenseKzt, thisMonth.incomeUsd - thisMonth.expenseUsd)}
-              </p>
-            ) : null}
-            <div className="mt-2">
-              <MonthBars
-                months={flowMonths.map((month, index) => ({
-                  label: monthLabel(month.month, index === 0 || month.month.endsWith('-01')),
-                  values: [inKzt ? month.incomeKzt : month.incomeUsd, inKzt ? month.expenseKzt : month.expenseUsd],
-                }))}
-                series={[
-                  { key: 'income', className: 'fill-emerald-600 dark:fill-emerald-400', label: 'Доход' },
-                  { key: 'expense', className: 'fill-rose-500 dark:fill-rose-400', label: 'Расход' },
-                ]}
-                ariaLabel="Доход и расход по месяцам"
-              />
-            </div>
-          </div>
-        )}
-      </section>
-
       <section className="mt-8 space-y-2 text-xs text-slate-500 dark:text-slate-400">
         <p>
           {kzt !== null ? <>1 $ = {formatKzt(kzt)}. </> : null}
@@ -187,7 +155,8 @@ export default async function FinanceMoneyPage({ searchParams }: { searchParams:
             ? 'Курс живой (open.er-api.com), обновляется раз в 10 минут.'
             : summary.kztSource === 'saved'
               ? 'Курс сейчас недоступен — посчитано по последнему сохранённому.'
-              : 'Курс сейчас недоступен.'}
+              : 'Курс сейчас недоступен.'}{' '}
+          «Капает в месяц» — простой расчёт по проценту годовых, без капитализации.
         </p>
         <SafetyNote />
       </section>

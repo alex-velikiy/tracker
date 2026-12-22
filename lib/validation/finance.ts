@@ -4,10 +4,7 @@ import { normalizeAsset } from '@/lib/finance/assets'
 import { looksLikeSecret, SECRET_MESSAGE } from '@/lib/finance/guard'
 import {
   financeAccountKindSchema,
-  financeFlowKindSchema,
-  isoDateSchema,
   type FinanceAccountKind,
-  type FinanceFlowKind,
 } from '@/lib/types/domain'
 
 /**
@@ -27,21 +24,10 @@ export function parseAmount(value: unknown): number | undefined | 'invalid' {
   return Number.isFinite(parsed) ? parsed : 'invalid'
 }
 
-const MAX_AMOUNT = 1_000_000_000_000
-
 function toAmount(value: unknown): unknown {
   const parsed = parseAmount(value)
   return parsed === 'invalid' ? Number.NaN : parsed
 }
-
-const requiredAmount = z.preprocess(
-  toAmount,
-  z
-    .number({ error: 'Введите сумму' })
-    .refine((value) => Number.isFinite(value), 'Нужно число, например 1 250 000 или 0,05')
-    .refine((value) => value > 0, 'Больше нуля')
-    .refine((value) => value < MAX_AMOUNT, 'Слишком большая сумма'),
-)
 
 const optionalPrice = z.preprocess(
   toAmount,
@@ -49,6 +35,15 @@ const optionalPrice = z.preprocess(
     .number()
     .refine((value) => Number.isFinite(value), 'Нужно число, например 0,0005')
     .refine((value) => value > 0 && value < 10_000_000, 'Цена от 0 до 10 000 000 $')
+    .optional(),
+)
+
+const optionalApr = z.preprocess(
+  toAmount,
+  z
+    .number()
+    .refine((value) => Number.isFinite(value), 'Нужно число, например 14 или 7,5')
+    .refine((value) => value >= 0 && value <= 1000, 'Процент от 0 до 1000')
     .optional(),
 )
 
@@ -90,19 +85,15 @@ export const holdingInputSchema = z.object({
   label: optionalLabel,
   inWork: checkbox,
   manualPriceUsd: optionalPrice,
+  apr: optionalApr,
 })
 
 export const holdingUpdateSchema = holdingInputSchema.omit({ accountId: true }).extend({ id: z.uuid() })
 
 export const archiveSchema = z.object({ id: z.uuid() })
 
-export const flowInputSchema = z.object({
-  date: isoDateSchema,
-  kind: financeFlowKindSchema,
-  category: safeText(40, 'Введите категорию'),
-  amount: requiredAmount,
-  currency: assetField,
-})
+/** Валюты для обычных денег: выбираются из списка, крипта сюда не попадает. */
+export const MONEY_CURRENCIES = ['KZT', 'USD', 'EUR', 'RUB', 'CNY', 'TRY', 'AED', 'KGS', 'UZS', 'GBP'] as const
 
 export const ACCOUNT_KIND_LABELS: Record<FinanceAccountKind, string> = {
   bank: 'Банк',
@@ -118,8 +109,3 @@ export const ACCOUNT_KIND_LABELS: Record<FinanceAccountKind, string> = {
 /** Какие виды мест предлагать на странице денег и на странице крипты. */
 export const MONEY_KIND_ORDER: readonly FinanceAccountKind[] = ['bank', 'cash', 'deposit', 'lent', 'debt', 'other']
 export const CRYPTO_KIND_ORDER: readonly FinanceAccountKind[] = ['exchange', 'wallet']
-
-export const FLOW_KIND_LABELS: Record<FinanceFlowKind, string> = {
-  income: 'Доход',
-  expense: 'Расход',
-}

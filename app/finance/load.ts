@@ -1,4 +1,4 @@
-import type { BalanceGroup } from '@/app/finance/balances-form'
+import type { BalanceGroup, BalanceSection } from '@/app/finance/balances-form'
 import { currentDate, type IsoDate } from '@/lib/dates/day'
 import { listFinanceAccounts, listFinanceBalances, listFinanceHoldings } from '@/lib/db/finance'
 import { getUserSettings } from '@/lib/db/spheres'
@@ -6,13 +6,22 @@ import { formatLongDate } from '@/lib/format/date'
 import { amountInputValue, formatCompact, formatKzt, formatUsd, monthLabel } from '@/lib/finance/format'
 import { monthlyNetWorth, type NetWorthPoint } from '@/lib/finance/history'
 import { fetchLiveRates, type LiveRates } from '@/lib/finance/rates'
-import { accountsOf, summarizeFinance, type FinanceSection, type FinanceSummary, type HoldingView } from '@/lib/finance/summary'
+import {
+  accountsOf,
+  monthlyInterest,
+  summarizeFinance,
+  type AccountView,
+  type FinanceSection,
+  type FinanceSummary,
+  type HoldingView,
+} from '@/lib/finance/summary'
 import type { FinanceAccount } from '@/lib/types/domain'
 import { ACCOUNT_KIND_LABELS } from '@/lib/validation/finance'
 
 /**
  * Общая загрузка для страниц «Деньги» и «Крипта»: каждая видит только свои
- * места, поэтому итоги и графики не смешиваются.
+ * места, поэтому итоги и графики не смешиваются. Все запросы к базе идут
+ * одной волной, курсы — из общего кеша.
  */
 
 const HISTORY_MONTHS = 12
@@ -22,20 +31,37 @@ export type SectionData = {
   accounts: FinanceAccount[]
   summary: FinanceSummary
   live: LiveRates
-  groups: BalanceGroup[]
+  sections: BalanceSection[]
   history: NetWorthPoint[]
 }
 
-export async function loadSection(section: FinanceSection, currency: 'kzt' | 'usd'): Promise<SectionData> {
-  const settings = await getUserSettings()
-  const today = currentDate(new Date(), settings?.timezone ?? 'UTC', settings?.dayCutoffHour ?? 4)
-  const year = today.slice(0, 4)
+const SECTION_TEXT: Record<FinanceSection, { free: string; freeHint: string; saved: string; savedHint: string; badge: string }> = {
+  money: {
+    free: 'Можно тратить',
+    freeHint: 'Карты, наличные — свободные деньги.',
+    saved: 'В сохранности',
+    savedHint: 'Депозиты: не для трат, в «Можно тратить» не входят.',
+    badge: 'депозит',
+  },
+  crypto: {
+    free: 'Свободные монеты',
+    freeHint: 'Спот и кошельки — можно продать или перевести.',
+    saved: 'В работе',
+    savedHint: 'Earn, стейкинг, P2P — процент капает.',
+    badge: 'в работе',
+  },
+}
 
-  const [allAccounts, holdings, balances] = await Promise.all([
+export async function loadSection(section: FinanceSection, currency: 'kzt' | 'usd'): Promise<SectionData> {
+  const [settings, allAccounts, holdings, balances] = await Promise.all([
+    getUserSettings(),
     listFinanceAccounts(),
     listFinanceHoldings(),
     listFinanceBalances(),
   ])
+  const today = currentDate(new Date(), settings?.timezone ?? 'UTC', settings?.dayCutoffHour ?? 4)
+  const year = today.slice(0, 4)
+
   const accounts = accountsOf(allAccounts, section)
   const activeIds = new Set(accounts.filter((account) => account.archivedAt === null).map((account) => account.id))
 
@@ -50,46 +76,68 @@ export async function loadSection(section: FinanceSection, currency: 'kzt' | 'us
   const summary = summarizeFinance({ accounts, holdings, balances, live })
   const kzt = summary.kztPerUsd
 
+  const pair = (usd: number, assetIsKzt = false, assetIsUsd = false): string => {
+    const kztText = kzt !== null ? formatKzt(usd * kzt) : null
+    const usdText = formatUsd(usd)
+    if (assetIsKzt) return usdText
+    if (assetIsUsd) return kztText ?? usdText
+    if (!kztText) return usdText
+    return currency === 'usd' ? `${usdText} · ${kztText}` : `${kztText} · ${usdText}`
+  }
+
   const rowValue = (view: HoldingView): string => {
     if (view.amount === null) return 'суммы нет'
     if (view.usd === null) return view.amount === 0 ? '0' : 'нет курса — цена в настройках'
-    const abs = Math.abs(view.usd)
-    const kztText = kzt !== null ? formatKzt(abs * kzt) : null
-    const usdText = formatUsd(abs)
-    let parts: string[]
-    if (view.holding.asset === 'KZT') parts = [usdText]
-    else if (view.holding.asset === 'USD') parts = kztText ? [kztText] : []
-    else if (currency === 'usd') parts = kztText ? [usdText, kztText] : [usdText]
-    else parts = kztText ? [kztText, usdText] : [usdText]
     const note = view.priceSource === 'manual' ? ' (твоя цена)' : view.priceSource === 'saved' ? ' (старый курс)' : ''
-    return parts.length > 0 ? `≈ ${parts.join(' · ')}${note}` : ''
+    return `≈ ${pair(Math.abs(view.usd), view.holding.asset === 'KZT', view.holding.asset === 'USD')}${note}`
   }
 
-  const total = (usd: number) => {
-    if (kzt === null) return formatUsd(usd)
-    return currency === 'usd' ? `${formatUsd(usd)} · ${formatKzt(usd * kzt)}` : `${formatKzt(usd * kzt)} · ${formatUsd(usd)}`
+  const interestText = (view: HoldingView): string | null => {
+    const apr = view.holding.apr
+    if (apr === null) return null
+    const aprText = `${String(apr).replace('.', ',')} % годовых`
+    if (view.usd === null || view.usd <= 0) return aprText
+    const perMonth = monthlyInterest(view.usd, apr)
+    const value = section === 'money' && kzt !== null ? formatKzt(perMonth * kzt) : formatUsd(perMonth)
+    return `${aprText} · ≈ ${value} в месяц`
   }
 
-  const groups: BalanceGroup[] = summary.accounts.map((view) => ({
-    accountId: view.account.id,
-    name: view.account.name,
-    kindLabel: ACCOUNT_KIND_LABELS[view.account.kind],
-    totalText: view.holdings.some((row) => row.usd !== null) ? total(view.usd) : null,
-    rows: view.holdings.map((row) => ({
-      holdingId: row.holding.id,
-      asset: row.holding.asset,
-      label: row.holding.label,
-      inWork: row.holding.inWork,
-      amountInput: amountInputValue(row.amount),
-      dateText:
-        row.date === null ? 'ещё не вносил' : row.date === today ? 'сегодня' : `на ${formatLongDate(row.date, year)}`,
-      valueText: rowValue(row),
-    })),
-  }))
+  const text = SECTION_TEXT[section]
+  const groupsFor = (views: readonly AccountView[], saved: boolean): BalanceGroup[] =>
+    views
+      // пустое место показываем в свободной части, чтобы было видно, что туда ничего не добавлено
+      .filter((view) => view.holdings.some((row) => row.saved === saved) || (!saved && view.holdings.length === 0))
+      .map((view) => {
+        const rows = view.holdings.filter((row) => row.saved === saved)
+        const sum = rows.reduce((total, row) => total + (row.usd ?? 0), 0)
+        return {
+          accountId: `${view.account.id}:${saved ? 'saved' : 'free'}`,
+          name: view.account.name,
+          kindLabel: ACCOUNT_KIND_LABELS[view.account.kind],
+          totalText: rows.some((row) => row.usd !== null) ? pair(sum) : null,
+          rows: rows.map((row) => ({
+            holdingId: row.holding.id,
+            asset: row.holding.asset,
+            label: row.holding.label,
+            saved: row.saved,
+            savedLabel: text.badge,
+            interestText: interestText(row),
+            amountInput: amountInputValue(row.amount),
+            dateText:
+              row.date === null ? 'ещё не вносил' : row.date === today ? 'сегодня' : `на ${formatLongDate(row.date, year)}`,
+            valueText: rowValue(row),
+          })),
+        }
+      })
+
+  const sections: BalanceSection[] = [
+    { title: text.free, hint: text.freeHint, groups: groupsFor(summary.accounts, false) },
+    { title: text.saved, hint: text.savedHint, groups: groupsFor(summary.accounts, true) },
+  ]
 
   const history = monthlyNetWorth({ accounts, holdings, balances, today, months: HISTORY_MONTHS })
 
-  return { today, accounts, summary, live, groups, history }
+  return { today, accounts, summary, live, sections, history }
 }
 
 /** Столбики истории в нужной валюте, начиная с первого месяца с данными. */

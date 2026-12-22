@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { accountInputSchema, flowInputSchema, holdingInputSchema, parseAmount } from '@/lib/validation/finance'
+import { accountInputSchema, holdingInputSchema, parseAmount } from '@/lib/validation/finance'
 
 describe('finance validation', () => {
   it('суммы по-русски', () => {
@@ -25,21 +25,11 @@ describe('finance validation', () => {
       label: '',
       inWork: 'on',
       manualPriceUsd: '0,0004',
+      apr: '7,5',
     })
-    expect(parsed).toMatchObject({ asset: 'USDT', label: undefined, inWork: true, manualPriceUsd: 0.0004 })
+    expect(parsed).toMatchObject({ asset: 'USDT', label: undefined, inWork: true, manualPriceUsd: 0.0004, apr: 7.5 })
     expect(
       holdingInputSchema.safeParse({ accountId: '11111111-1111-4111-8111-111111111111', asset: 'эфир', inWork: null })
-        .success,
-    ).toBe(false)
-  })
-
-  it('доход/расход', () => {
-    expect(
-      flowInputSchema.safeParse({ date: '2026-12-21', kind: 'income', category: 'Устаз+', amount: '99 900', currency: 'kzt' })
-        .success,
-    ).toBe(true)
-    expect(
-      flowInputSchema.safeParse({ date: '2026-12-21', kind: 'income', category: 'Устаз+', amount: '0', currency: 'KZT' })
         .success,
     ).toBe(false)
   })

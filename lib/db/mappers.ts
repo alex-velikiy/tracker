@@ -297,6 +297,7 @@ export function toFinanceHolding(row: FinanceHoldingRow): FinanceHolding {
     label: row.label,
     inWork: row.in_work,
     manualPriceUsd: toNumberOrNull(row.manual_price_usd),
+    apr: toNumberOrNull(row.apr),
     sortOrder: row.sort_order,
     createdAt: row.created_at,
     archivedAt: row.archived_at,

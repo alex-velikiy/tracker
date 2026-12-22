@@ -10,12 +10,22 @@ export type BalanceRowData = {
   holdingId: string
   asset: string
   label: string | null
-  inWork: boolean
+  /** Депозит (деньги) или «в работе» (крипта). */
+  saved: boolean
+  savedLabel: string
+  /** «14 % годовых · ≈ 5 800 ₸ в месяц» или null. */
+  interestText: string | null
   amountInput: string
   /** «обновлено 12 дек» или «ещё не вносил». */
   dateText: string
   /** «≈ 245 000 ₸ · $480» или «нет курса». */
   valueText: string
+}
+
+export type BalanceSection = {
+  title: string
+  hint?: string
+  groups: BalanceGroup[]
 }
 
 export type BalanceGroup = {
@@ -31,7 +41,7 @@ export type BalanceGroup = {
  * заполнены последними суммами, поэтому обновить можно только то, что
  * поменялось, а остальное сохранится как есть по сегодняшнему курсу.
  */
-export function BalancesForm({ groups }: { groups: readonly BalanceGroup[] }) {
+export function BalancesForm({ sections }: { sections: readonly BalanceSection[] }) {
   const [state, formAction, isPending] = useActionState(saveBalances, idleFormState)
   const errors = state.status === 'error' ? state.fieldErrors : undefined
 
@@ -45,7 +55,14 @@ export function BalancesForm({ groups }: { groups: readonly BalanceGroup[] }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      {groups.map((group) => (
+      {sections.map((section) =>
+        section.groups.length === 0 ? null : (
+          <section key={section.title} className="space-y-3">
+            <div>
+              <h3 className="text-sm font-medium text-slate-700 dark:text-slate-200">{section.title}</h3>
+              {section.hint ? <p className="text-xs text-slate-500 dark:text-slate-400">{section.hint}</p> : null}
+            </div>
+          {section.groups.map((group) => (
         <fieldset key={group.accountId} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
           <legend className="sr-only">{group.name}</legend>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -59,7 +76,7 @@ export function BalancesForm({ groups }: { groups: readonly BalanceGroup[] }) {
 
           {group.rows.length === 0 ? (
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              Пусто — добавь валюту или монету в «Настроить места».
+              Пусто — добавь, что здесь лежит, в настройках.
             </p>
           ) : (
             <ul className="mt-2 space-y-2">
@@ -72,15 +89,20 @@ export function BalancesForm({ groups }: { groups: readonly BalanceGroup[] }) {
                       <span className="text-sm text-slate-800 dark:text-slate-100">
                         {row.asset}
                         {row.label ? <span className="text-slate-500 dark:text-slate-400"> · {row.label}</span> : null}
-                        {row.inWork ? (
+                        {row.saved ? (
                           <span className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 text-[11px] text-sky-800 dark:bg-sky-950 dark:text-sky-200">
-                            в работе
+                            {row.savedLabel}
                           </span>
                         ) : null}
                       </span>
                       <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
                         <span className="money">{row.valueText}</span> · {row.dateText}
                       </span>
+                      {row.interestText ? (
+                        <span className="block truncate text-xs text-emerald-700 dark:text-emerald-400">
+                          <span className="money">{row.interestText}</span>
+                        </span>
+                      ) : null}
                     </label>
                     <input
                       id={field}
@@ -102,6 +124,9 @@ export function BalancesForm({ groups }: { groups: readonly BalanceGroup[] }) {
           )}
         </fieldset>
       ))}
+          </section>
+        ),
+      )}
 
       <FormError message={state.status === 'error' ? state.message : undefined} />
       {state.status === 'success' ? (

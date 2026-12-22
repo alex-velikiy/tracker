@@ -1,21 +1,28 @@
 import { redirect } from 'next/navigation'
-import type { User } from '@supabase/supabase-js'
+import { cache } from 'react'
 
 import { createClient } from '@/lib/supabase/server'
+
+export type AuthUser = { id: string; email: string | null }
 
 /**
  * Текущий пользователь или редирект на вход.
  *
- * Именно getUser(): он проверяет токен на сервере Supabase. getSession()
- * читает куки на доверии и для защиты данных не годится.
+ * getClaims(), а не getSession(): он проверяет подпись токена. При
+ * асимметричных ключах Supabase проверка идёт локально, без запроса к серверу
+ * Auth, — это заметно быстрее getUser(), который ходил в Auth на каждой
+ * странице (и ещё раз в proxy). При старом симметричном ключе getClaims сам
+ * делает тот же запрос, что getUser, так что безопасность не хуже.
+ *
+ * cache() — один разбор токена на запрос, сколько бы раз страница и её
+ * компоненты ни спросили пользователя.
  */
-export async function requireUser(): Promise<User> {
+export const requireUser = cache(async (): Promise<AuthUser> => {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { data, error } = await supabase.auth.getClaims()
+  const claims = data?.claims
 
-  if (!user) redirect('/login')
+  if (error || !claims?.sub) redirect('/login')
 
-  return user
-}
+  return { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : null }
+})

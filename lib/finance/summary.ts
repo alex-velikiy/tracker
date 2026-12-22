@@ -24,6 +24,20 @@ export function accountsOf<T extends { kind: FinanceAccountKind }>(accounts: rea
   return accounts.filter((account) => sectionOf(account.kind) === section)
 }
 
+/**
+ * «В сохранности» / «в работе»: деньги, которые не для трат. У денег это
+ * депозит (место вида «Депозит» или галочка у суммы), у крипты — Earn,
+ * стейкинг, P2P (галочка).
+ */
+export function isSaved(holding: Pick<FinanceHolding, 'inWork'>, account: Pick<FinanceAccount, 'kind'>): boolean {
+  return holding.inWork || account.kind === 'deposit'
+}
+
+/** Сколько примерно набегает в месяц при годовом проценте: простая доля, без капитализации. */
+export function monthlyInterest(value: number, apr: number | null): number {
+  return apr === null || apr <= 0 ? 0 : (value * apr) / 100 / 12
+}
+
 export function accountSign(kind: FinanceAccountKind): 1 | -1 {
   return kind === 'debt' ? -1 : 1
 }
@@ -95,6 +109,8 @@ export type HoldingView = {
   /** Со знаком места: долг отрицательный. null — нет суммы или курса. */
   usd: number | null
   isCrypto: boolean
+  /** Депозит или «в работе». */
+  saved: boolean
 }
 
 export type AccountView = {
@@ -120,7 +136,12 @@ export type FinanceSummary = {
   cryptoUsd: number
   stableUsd: number
   fiatUsd: number
+  /** Депозиты и «в работе» — не для трат. */
   inWorkUsd: number
+  /** Свои деньги без депозитов и «в работе»: можно тратить. */
+  freeUsd: number
+  /** Сколько примерно капает в месяц по указанным процентам. */
+  monthlyInterestUsd: number
   lentUsd: number
   debtUsd: number
   accounts: AccountView[]
@@ -149,7 +170,7 @@ export function summarizeFinance(input: {
   const book: PriceBook = { live: input.live, saved: savedRates(input.balances, input.holdings) }
   const kzt = kztPerUsd(book)
 
-  const totals = { net: 0, own: 0, crypto: 0, stable: 0, fiat: 0, inWork: 0, lent: 0, debt: 0 }
+  const totals = { net: 0, own: 0, crypto: 0, stable: 0, fiat: 0, inWork: 0, interest: 0, lent: 0, debt: 0 }
   const unpriced = new Set<string>()
   let empty = 0
   const coinMap = new Map<string, CoinGroup>()
@@ -182,6 +203,7 @@ export function summarizeFinance(input: {
       priceSource: source,
       usd: usdAbs === null ? null : usdAbs * sign,
       isCrypto,
+      saved: isSaved(holding, account),
     })
 
     if (usdAbs === null) continue
@@ -198,7 +220,8 @@ export function summarizeFinance(input: {
     }
 
     totals.own += usdAbs
-    if (holding.inWork) totals.inWork += usdAbs
+    if (isSaved(holding, account)) totals.inWork += usdAbs
+    totals.interest += monthlyInterest(usdAbs, holding.apr)
     if (!isCrypto) {
       totals.fiat += usdAbs
       continue
@@ -212,7 +235,7 @@ export function summarizeFinance(input: {
     group.places.push({
       name: account.name,
       label: holding.label,
-      inWork: holding.inWork,
+      inWork: isSaved(holding, account),
       amount: amount ?? 0,
       usd: usdAbs,
     })
@@ -244,6 +267,8 @@ export function summarizeFinance(input: {
     stableUsd: totals.stable,
     fiatUsd: totals.fiat,
     inWorkUsd: totals.inWork,
+    freeUsd: totals.own - totals.inWork,
+    monthlyInterestUsd: totals.interest,
     lentUsd: totals.lent,
     debtUsd: totals.debt,
     accounts: [...views.values()],

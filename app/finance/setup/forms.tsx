@@ -13,7 +13,9 @@ import {
 import { Field, FormError, Select, SubmitButton, TextInput } from '@/components/ui/form'
 import { idleFormState, type FormState } from '@/lib/actions/state'
 import type { FinanceAccount, FinanceAccountKind, FinanceHolding } from '@/lib/types/domain'
-import { ACCOUNT_KIND_LABELS } from '@/lib/validation/finance'
+import { ACCOUNT_KIND_LABELS, MONEY_CURRENCIES } from '@/lib/validation/finance'
+
+type Section = 'money' | 'crypto'
 
 type Action = (state: FormState, formData: FormData) => Promise<FormState>
 
@@ -21,7 +23,7 @@ const textButtonClass =
   'rounded-lg px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
 
 /** Подсказки тикеров: самое частое. Можно вписать любой. */
-const ASSET_HINTS = ['KZT', 'USD', 'EUR', 'RUB', 'USDT', 'USDC', 'ETH', 'BTC', 'TON', 'SOL', 'BNB', 'TRX', 'NOT']
+const ASSET_HINTS = ['USDT', 'USDC', 'ETH', 'BTC', 'TON', 'SOL', 'BNB', 'TRX', 'NOT']
 
 function useForm(action: Action, onSuccess?: () => void) {
   return useActionState(async (prev: FormState, data: FormData) => {
@@ -105,61 +107,99 @@ function HoldingFields({
   errors,
   idKey,
   withAmount,
+  section,
 }: {
   holding?: FinanceHolding
   errors?: Record<string, string>
   idKey: string
   withAmount: boolean
+  section: Section
 }) {
+  const crypto = section === 'crypto'
+  const decimalValue = (value: number | null | undefined) =>
+    value !== null && value !== undefined ? String(value).replace('.', ',') : undefined
+  const currencies: readonly string[] =
+    holding && !MONEY_CURRENCIES.includes(holding.asset as (typeof MONEY_CURRENCIES)[number])
+      ? [...MONEY_CURRENCIES, holding.asset]
+      : MONEY_CURRENCIES
+
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[7rem_1fr]">
-        <Field label="Валюта / монета" htmlFor={`asset-${idKey}`} error={errors?.asset}>
-          <TextInput
-            id={`asset-${idKey}`}
-            name="asset"
-            list="finance-asset-hints"
-            defaultValue={holding?.asset}
-            maxLength={10}
-            autoCapitalize="characters"
-            autoComplete="off"
-            required
-          />
-        </Field>
-        <Field label="Пометка" htmlFor={`label-${idKey}`} hint="Необязательно: Earn, спот, фьючерсы, P2P" error={errors?.label}>
+        {crypto ? (
+          <Field label="Монета" htmlFor={`asset-${idKey}`} error={errors?.asset}>
+            <TextInput
+              id={`asset-${idKey}`}
+              name="asset"
+              list="finance-asset-hints"
+              defaultValue={holding?.asset}
+              maxLength={10}
+              autoCapitalize="characters"
+              autoComplete="off"
+              placeholder="USDT"
+              required
+            />
+          </Field>
+        ) : (
+          <Field label="Валюта" htmlFor={`asset-${idKey}`} error={errors?.asset}>
+            <Select id={`asset-${idKey}`} name="asset" defaultValue={holding?.asset ?? 'KZT'}>
+              {currencies.map((currency) => (
+                <option key={currency} value={currency}>
+                  {currency}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <Field
+          label="Пометка"
+          htmlFor={`label-${idKey}`}
+          hint={crypto ? 'Необязательно: Earn, спот, фьючерсы, P2P' : 'Необязательно: Gold, сейф, на отпуск'}
+          error={errors?.label}
+        >
           <TextInput id={`label-${idKey}`} name="label" defaultValue={holding?.label ?? undefined} maxLength={40} autoComplete="off" />
         </Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {withAmount ? (
-          <Field label="Сколько сейчас" htmlFor={`amount-${idKey}`} hint="Можно позже" error={errors?.amount}>
+          <Field
+            label={crypto ? 'Сколько монет сейчас' : 'Сколько сейчас'}
+            htmlFor={`amount-${idKey}`}
+            hint="Можно позже"
+            error={errors?.amount}
+          >
             <TextInput id={`amount-${idKey}`} name="amount" inputMode="decimal" autoComplete="off" placeholder="0" />
           </Field>
         ) : null}
-        <Field
-          label="Своя цена, $ за 1"
-          htmlFor={`price-${idKey}`}
-          hint="Только если курс не находится или нашёлся не тот"
-          error={errors?.manualPriceUsd}
-        >
-          <TextInput
-            id={`price-${idKey}`}
-            name="manualPriceUsd"
-            inputMode="decimal"
-            autoComplete="off"
-            defaultValue={holding?.manualPriceUsd !== null && holding?.manualPriceUsd !== undefined ? String(holding.manualPriceUsd).replace('.', ',') : undefined}
-          />
+        <Field label="Процент годовых" htmlFor={`apr-${idKey}`} hint="Если капает: депозит, Earn, стейкинг" error={errors?.apr}>
+          <TextInput id={`apr-${idKey}`} name="apr" inputMode="decimal" autoComplete="off" placeholder="—" defaultValue={decimalValue(holding?.apr)} />
         </Field>
+        {crypto ? (
+          <Field
+            label="Своя цена, $ за 1"
+            htmlFor={`price-${idKey}`}
+            hint="Только если курс не находится или нашёлся не тот"
+            error={errors?.manualPriceUsd}
+          >
+            <TextInput
+              id={`price-${idKey}`}
+              name="manualPriceUsd"
+              inputMode="decimal"
+              autoComplete="off"
+              defaultValue={decimalValue(holding?.manualPriceUsd)}
+            />
+          </Field>
+        ) : null}
       </div>
       <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
         <input type="checkbox" name="inWork" defaultChecked={holding?.inWork ?? false} className="size-4" />
-        В работе (стейкинг, Earn, P2P, депозит — не свободные деньги)
+        {crypto ? 'В работе (Earn, стейкинг, P2P) — не свободные монеты' : 'Депозит — не для трат'}
       </label>
     </div>
   )
 }
 
-function AddHolding({ accountId }: { accountId: string }) {
+function AddHolding({ accountId, section }: { accountId: string; section: Section }) {
   const [open, setOpen] = useState(false)
   const [formKey, setFormKey] = useState(0)
   const [state, formAction] = useForm(createHolding, () => setFormKey((key) => key + 1))
@@ -168,7 +208,7 @@ function AddHolding({ accountId }: { accountId: string }) {
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className={textButtonClass}>
-        + валюта или монета
+        {section === 'crypto' ? '+ монета' : '+ валюта'}
       </button>
     )
   }
@@ -176,7 +216,7 @@ function AddHolding({ accountId }: { accountId: string }) {
   return (
     <form key={formKey} action={formAction} className="mt-2 space-y-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
       <input type="hidden" name="accountId" value={accountId} />
-      <HoldingFields errors={errors} idKey={`new-${accountId}`} withAmount />
+      <HoldingFields errors={errors} idKey={`new-${accountId}`} withAmount section={section} />
       <FormError message={state.status === 'error' ? state.message : undefined} />
       {state.status === 'success' ? (
         <p role="status" className="text-xs text-emerald-700 dark:text-emerald-400">
@@ -193,7 +233,7 @@ function AddHolding({ accountId }: { accountId: string }) {
   )
 }
 
-function HoldingRow({ holding }: { holding: FinanceHolding }) {
+function HoldingRow({ holding, section, savedByPlace }: { holding: FinanceHolding; section: Section; savedByPlace: boolean }) {
   const [editing, setEditing] = useState(false)
   const [state, formAction] = useForm(updateHolding, () => setEditing(false))
   const errors = state.status === 'error' ? state.fieldErrors : undefined
@@ -204,7 +244,12 @@ function HoldingRow({ holding }: { holding: FinanceHolding }) {
         <p className="text-sm text-slate-800 dark:text-slate-100">
           {holding.asset}
           {holding.label ? <span className="text-slate-500 dark:text-slate-400"> · {holding.label}</span> : null}
-          {holding.inWork ? <span className="text-sky-700 dark:text-sky-300"> · в работе</span> : null}
+          {holding.inWork || savedByPlace ? (
+            <span className="text-sky-700 dark:text-sky-300"> · {section === 'crypto' ? 'в работе' : 'депозит'}</span>
+          ) : null}
+          {holding.apr !== null ? (
+            <span className="text-emerald-700 dark:text-emerald-400"> · {String(holding.apr).replace('.', ',')} % годовых</span>
+          ) : null}
           {holding.manualPriceUsd !== null ? (
             <span className="text-slate-500 dark:text-slate-400"> · своя цена ${String(holding.manualPriceUsd).replace('.', ',')}</span>
           ) : null}
@@ -225,7 +270,7 @@ function HoldingRow({ holding }: { holding: FinanceHolding }) {
       {editing ? (
         <form action={formAction} className="mt-2 space-y-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
           <input type="hidden" name="id" value={holding.id} />
-          <HoldingFields holding={holding} errors={errors} idKey={holding.id} withAmount={false} />
+          <HoldingFields holding={holding} errors={errors} idKey={holding.id} withAmount={false} section={section} />
           <FormError message={state.status === 'error' ? state.message : undefined} />
           <SubmitButton pendingLabel="Сохраняем…">Сохранить</SubmitButton>
         </form>
@@ -243,6 +288,7 @@ export function AccountCard({
   holdings: readonly FinanceHolding[]
   kinds: readonly FinanceAccountKind[]
 }) {
+  const section: Section = kinds.includes('exchange') ? 'crypto' : 'money'
   const [editing, setEditing] = useState(false)
   const [state, formAction] = useForm(updateAccount, () => setEditing(false))
   const errors = state.status === 'error' ? state.fieldErrors : undefined
@@ -280,7 +326,7 @@ export function AccountCard({
       {holdings.length > 0 ? (
         <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
           {holdings.map((holding) => (
-            <HoldingRow key={holding.id} holding={holding} />
+            <HoldingRow key={holding.id} holding={holding} section={section} savedByPlace={account.kind === 'deposit'} />
           ))}
         </ul>
       ) : (
@@ -288,7 +334,7 @@ export function AccountCard({
       )}
 
       <div className="mt-2">
-        <AddHolding accountId={account.id} />
+        <AddHolding accountId={account.id} section={section} />
       </div>
     </li>
   )

@@ -50,6 +50,14 @@ jobs:
             fi
           done
 
+      - name: Регион базы
+        # Только для справки: скорость сайта зависит от того, рядом ли база с
+        # функциями Vercel. Ошибка этого шага выкладку не останавливает.
+        continue-on-error: true
+        run: |
+          supabase projects list -o json \
+            | jq -r --arg id "$SUPABASE_PROJECT_ID" '.[] | select(.id == $id or .ref == $id) | "Регион базы: \(.region)"'
+
       - name: Привязка к проекту
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
 

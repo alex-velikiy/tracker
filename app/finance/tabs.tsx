@@ -5,7 +5,6 @@ import { HideMoney } from '@/app/finance/hide-money'
 const TABS = [
   { href: '/finance', label: 'Деньги' },
   { href: '/finance/crypto', label: 'Крипта' },
-  { href: '/finance/flows', label: 'Доход и расход' },
 ] as const
 
 /** Переключатель разделов финансов: деньги и крипта — отдельные страницы со своими итогами. */

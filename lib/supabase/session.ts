@@ -49,11 +49,12 @@ export async function updateSession(request: NextRequest) {
     },
   })
 
-  // Именно getUser(): он проверяет токен на сервере Supabase.
+  // getClaims() проверяет подпись токена и при необходимости обновляет его.
+  // При асимметричных ключах Supabase — локально, без похода в Auth на каждый
+  // переход (раньше здесь был getUser(), это лишний запрос через полмира).
   // getSession() читает куки на доверии и для защиты маршрутов не годится.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { data } = await supabase.auth.getClaims()
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null
 
   const { pathname } = request.nextUrl
 

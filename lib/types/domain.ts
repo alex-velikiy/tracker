@@ -281,8 +281,11 @@ export type FinanceHolding = {
   /** Тикер в верхнем регистре: KZT, USD, USDT, ETH. */
   asset: string
   label: string | null
+  /** Деньги: депозит, не для трат. Крипта: в работе (Earn, стейкинг, P2P). */
   inWork: boolean
   manualPriceUsd: number | null
+  /** Годовой процент, если капает; null — нет. */
+  apr: number | null
   sortOrder: number
   createdAt: string
   archivedAt: string | null
