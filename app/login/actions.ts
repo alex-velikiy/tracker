@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 
+import { safeNextPath } from '@/lib/auth/next-path'
 import { getSiteOrigin } from '@/lib/site-url'
 import { createClient } from '@/lib/supabase/server'
 
@@ -13,7 +14,7 @@ export type SignInState =
 const signInSchema = z.object({
   // trim до проверки: пробелы при копипасте адреса — обычное дело
   email: z.string().trim().pipe(z.email('Неверный формат email')),
-  next: z.string().startsWith('/').optional().catch(undefined),
+  next: z.string().optional().catch(undefined).transform(safeNextPath),
 })
 
 export async function signIn(

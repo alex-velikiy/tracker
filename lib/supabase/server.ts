@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
+import { createClient as createTokenClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 
+import { currentBearer } from '@/lib/supabase/bearer'
 import type { Database } from '@/lib/supabase/database.types'
 import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
 
@@ -11,6 +13,15 @@ import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
  * долгоживущий модульный синглтон делил бы сессию между пользователями.
  */
 export async function createClient() {
+  const bearer = currentBearer()
+  if (bearer) {
+    // Запрос от Claude (lib/supabase/bearer.ts): кук нет, есть токен.
+    return createTokenClient<Database>(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { headers: { Authorization: `Bearer ${bearer.token}` } },
+    })
+  }
+
   const cookieStore = await cookies()
 
   return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {

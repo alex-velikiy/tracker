@@ -12,8 +12,11 @@ import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
  *
  * /api/health вызывает команда на iPhone без сессии: вход там по личному
  * ключу, который проверяет база (ingest_health).
+ *
+ * /api/mcp и /.well-known — подключение Claude: там свой вход по токену, и на
+ * запрос без него нужен ответ 401, а не редирект на /login.
  */
-const PUBLIC_PATHS = ['/login', '/auth', '/offline', '/api/health']
+const PUBLIC_PATHS = ['/login', '/auth', '/offline', '/api/health', '/api/mcp', '/.well-known']
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
@@ -64,7 +67,8 @@ export async function updateSession(request: NextRequest) {
     loginUrl.search = ''
     // Куда вернуть после входа
     if (pathname !== '/') {
-      loginUrl.searchParams.set('next', pathname)
+      // С параметрами: у /oauth/consent в них номер запроса на доступ
+      loginUrl.searchParams.set('next', pathname + request.nextUrl.search)
     }
     const redirectResponse = NextResponse.redirect(loginUrl)
     for (const cookie of supabaseResponse.cookies.getAll()) {

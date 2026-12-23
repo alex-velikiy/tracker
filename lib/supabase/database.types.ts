@@ -39,6 +39,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      assistant_log: {
+        Row: {
+          created_at: string
+          id: string
+          summary: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          summary: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          summary?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       books: {
         Row: {
           author: string | null
@@ -879,6 +900,7 @@ export type Database = {
         Args: { p_date: string | null; p_token: string; p_values: Json }
         Returns: number
       }
+      is_direct_session: { Args: never; Returns: boolean }
       mark_adhoc: {
         Args: { p_date: string; p_task_id: string }
         Returns: undefined

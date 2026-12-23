@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
 
+import { currentBearer } from '@/lib/supabase/bearer'
 import { createClient } from '@/lib/supabase/server'
 
 export type AuthUser = { id: string; email: string | null }
@@ -18,6 +19,9 @@ export type AuthUser = { id: string; email: string | null }
  * компоненты ни спросили пользователя.
  */
 export const requireUser = cache(async (): Promise<AuthUser> => {
+  const bearer = currentBearer()
+  if (bearer) return bearer.user
+
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getClaims()
   const claims = data?.claims

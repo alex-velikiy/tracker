@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { ClaudePanel } from '@/app/settings/claude-panel'
 import { SettingsForm } from '@/app/settings/settings-form'
 import { Nav } from '@/components/nav'
 import { currentDate } from '@/lib/dates/day'
@@ -62,6 +63,8 @@ export default async function SettingsPage() {
               перекроит историю задним числом.
             </p>
           </section>
+
+          <ClaudePanel timezone={settings.timezone} />
 
           <section className="mt-10">
             <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">

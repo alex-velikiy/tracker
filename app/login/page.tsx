@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { LoginForm } from '@/app/login/login-form'
+import { safeNextPath } from '@/lib/auth/next-path'
 
 export const metadata: Metadata = {
   title: 'Вход — Tracker',
@@ -25,7 +26,7 @@ export default async function LoginPage({
       </div>
 
       <div className="mt-8">
-        <LoginForm next={next?.startsWith('/') ? next : undefined} />
+        <LoginForm next={safeNextPath(next)} />
       </div>
 
       {error ? (

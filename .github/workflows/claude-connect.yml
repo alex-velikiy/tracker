@@ -1,0 +1,63 @@
+# Вход для Claude: включает в Supabase сервер OAuth, через который чат получает
+# доступ к трекеру. Нужен один раз. Запускается, когда меняется этот файл, или
+# руками: Actions → «Вход для Claude» → Run workflow (там же можно выключить).
+#
+# Репозиторий публичный, и логи тоже. Ответ Supabase на настройки входа может
+# содержать секреты (почта, ключи), поэтому он никуда не печатается: наружу
+# идут только четыре поля ниже.
+
+name: Вход для Claude
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/claude-connect.yml'
+  workflow_dispatch:
+    inputs:
+      enabled:
+        description: 'Включить (true) или выключить (false)'
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+      ENABLED: ${{ github.event_name == 'push' && 'true' || inputs.enabled }}
+    steps:
+      - name: Настройка
+        run: |
+          set -euo pipefail
+          api="https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_ID}/config/auth"
+          body=$(jq -n --argjson on "$ENABLED" '{
+            oauth_server_enabled: $on,
+            oauth_server_allow_dynamic_registration: $on,
+            oauth_server_authorization_path: "/oauth/consent"
+          }')
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X PATCH "$api" \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            -H 'Content-Type: application/json' --data "$body")
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase ответил $code. Включите руками: Authentication → OAuth Server"
+            exit 1
+          fi
+
+      - name: Проверка
+        run: |
+          set -euo pipefail
+          api="https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_ID}/config/auth"
+          curl -sS --fail "$api" -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            | jq '{site_url, oauth_server_enabled, oauth_server_allow_dynamic_registration, oauth_server_authorization_path}' \
+            | tee state.json
+          jq -e --argjson on "$ENABLED" '.oauth_server_enabled == $on' state.json > /dev/null
+          if [ "$ENABLED" = "true" ]; then
+            curl -sS --fail --retry 6 --retry-delay 5 --retry-all-errors \
+              "https://${SUPABASE_PROJECT_ID}.supabase.co/.well-known/oauth-authorization-server/auth/v1" \
+              | jq -e '.registration_endpoint and .token_endpoint' > /dev/null
+            echo "Адреса входа отвечают"
+          fi

@@ -314,6 +314,37 @@ finance_flows     id, user_id, date, kind (income|expense), category, amount,
 пользователя: это ключи и адреса в базе. «Скрыть суммы» размывает `.money`
 (флаг в localStorage). XP за деньги нет.
 
+### 3.11 Claude: заполнение из чата
+
+Пользователь рассказывает день голосом, Claude вносит его в трекер. Подключение —
+свой MCP-сервер `POST /api/mcp`, его адрес один раз добавляют в Claude как
+коннектор.
+
+```
+assistant_log  id, user_id, summary, created_at   -- «было → стало», только добавление
+```
+
+**Вход** — сервер OAuth самого Supabase: `/.well-known/oauth-protected-resource`
+указывает на него, страница согласия — `/oauth/consent`. Регистрация приложений
+открытая, иначе Claude не подключится, поэтому доступ отдаётся только на адреса
+возврата Claude (`lib/oauth/redirect.ts`): имя приложения ничего не доказывает.
+Токен проверяется у Supabase на каждый запрос (`lib/mcp/auth.ts`), и «Отключить
+Claude» в «Настройках» действует сразу. Токен обычного входа на сайт в
+`/api/mcp` не принимается.
+
+**Права** режет база, а не код: в токене приложения есть `client_id`, и
+restrictive-политики (`is_direct_session()`, миграция 20) не дают ему видеть
+ключи WHOOP и Apple Health и менять настройки, сферы, события, показатели,
+цели, счета и программу. **Новая таблица — реши, можно ли в неё писать из чата**,
+и если нет, добавь такую же политику.
+
+**Инструменты** (`lib/mcp/tools.ts`) вызывают те же Server Actions, что кнопки
+сайта: `createClient()` и `requireUser()` берут токен из контекста запроса
+(`lib/supabase/bearer.ts`). Своих правил XP и дат у них нет: привычки
+отмечаются только за «сегодня», замеры — и за прошлые дни. Каждая запись
+возвращает «было → стало» и попадает в `assistant_log`, он виден в «Настройках».
+Отмена разового события — запись `adjustment` с пометкой `EVENT_UNDO_NOTE`.
+
 ---
 
 ## 4. Закрытие дня (самая ответственная логика)
@@ -387,7 +418,8 @@ cursor = last + 1 день
 /tasks           Управление событиями (CRUD, веса, тип, rest-дни)
 /history         Журнал по дням + графики динамики по сферам
 /season          Текущий сезон, итоги прошлых
-/settings        Таймзона, час смены дня, экспорт данных
+/settings        Таймзона, час смены дня, подключение Claude и записи из чата, экспорт данных
+/oauth/consent   Согласие на доступ для Claude, сюда приводит Supabase
 /overview        Обзор: быстрый ввод замеров, графики целей с планом, книги, сводка XP
 /overview/metrics  Управление показателями и целями (CRUD, архив), подключение WHOOP и Apple Health
 /overview/books  Книги по статусам
@@ -541,6 +573,8 @@ cursor = last + 1 день
 - **Приложение WHOOP** в WHOOP Developer Dashboard: Redirect URL
   `https://tracker-av-1f35.vercel.app/api/whoop/callback`, ключи — в переменных
   Vercel `WHOOP_CLIENT_ID` и `WHOOP_CLIENT_SECRET` (Production).
+- **Сервер OAuth в Supabase** (Authentication → OAuth Server) для Claude:
+  включает workflow `.github/workflows/claude-connect.yml`, там же можно выключить.
 - **Секреты GitHub Actions** для миграций: `SUPABASE_ACCESS_TOKEN`,
   `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` (Settings → Secrets and
   variables → Actions).
