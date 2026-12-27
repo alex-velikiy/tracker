@@ -34,16 +34,16 @@ export function WeightCard({
   const latest = summary.latest
 
   return (
-    <section className="mt-6 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <section className="card p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm font-medium text-slate-900 dark:text-slate-50">{metric.name}</p>
-        <Link href="/overview" className="text-xs text-slate-500 underline-offset-2 hover:underline dark:text-slate-400">
-          подробнее →
+        <p className="font-semibold text-ink">{metric.name}</p>
+        <Link href="/overview" className="text-xs text-muted underline-offset-2 hover:underline">
+          подробнее
         </Link>
       </div>
 
       {latest === null ? (
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-sm text-muted">
           Замеров пока нет — первый можно внести в{' '}
           <Link href="/overview" className="underline underline-offset-2">
             «Обзоре»
@@ -53,11 +53,11 @@ export function WeightCard({
       ) : (
         <>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
+            <p className="text-3xl font-bold tabular-nums text-ink">
               {formatNumber(latest.value)}
-              {metric.unit ? <span className="ml-1 text-base font-normal text-slate-500">{metric.unit}</span> : null}
+              {metric.unit ? <span className="ml-1 text-base font-normal text-muted">{metric.unit}</span> : null}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted">
               {latest.date === today ? 'сегодня' : `на ${formatLongDate(latest.date, year)}`}
               {summary.change30 !== null ? ` · за месяц ${formatSigned(summary.change30)}` : ''}
               {metric.targetValue !== null
@@ -81,7 +81,7 @@ export function WeightCard({
                   strokeDasharray="4 4"
                   strokeWidth={1.5}
                   vectorEffect="non-scaling-stroke"
-                  className="stroke-slate-300 dark:stroke-slate-600"
+                  className="stroke-line-strong"
                 />
               ) : null}
               <path
@@ -100,7 +100,7 @@ export function WeightCard({
           ) : null}
 
           {summary.mode === 'trend' && summary.planToday !== null && summary.aheadBy !== null ? (
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+            <p className="mt-2 text-xs text-ink-2">
               По плану сейчас {formatWithUnit(summary.planToday, metric.unit)}
               {Math.abs(summary.aheadBy) < 0.05
                 ? ' — ровно по графику.'

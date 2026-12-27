@@ -25,7 +25,7 @@ export function EditSeasonForm({ season }: { season: Season }) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="rounded-lg px-2 py-1 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+        className="rounded-xl px-2 py-1 text-sm text-ink-2 transition-colors hover:bg-sunken"
       >
         Изменить
       </button>
@@ -73,7 +73,7 @@ export function EditSeasonForm({ season }: { season: Season }) {
         <button
           type="button"
           onClick={() => setIsOpen(false)}
-          className="rounded-lg px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="rounded-xl px-4 py-2 text-sm text-ink-2 transition-colors hover:bg-sunken"
         >
           Отмена
         </button>
@@ -108,8 +108,8 @@ export function EndSeasonForm({
         onClick={() => setIsOpen(true)}
         className={
           isOver
-            ? 'rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white'
-            : 'rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+            ? 'rounded-xl bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent-strong'
+            : 'rounded-xl border border-line-strong px-4 py-2 text-sm text-ink-2 transition-colors hover:bg-sunken'
         }
       >
         Завершить сезон
@@ -120,7 +120,7 @@ export function EndSeasonForm({
   return (
     <form
       action={formAction}
-      className="rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+      className="card p-4"
       onSubmit={(event) => {
         if (
           !window.confirm(
@@ -131,10 +131,10 @@ export function EndSeasonForm({
         }
       }}
     >
-      <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+      <h3 className="text-sm font-medium text-ink">
         Новый сезон
       </h3>
-      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p className="mt-1 text-xs text-muted">
         Текущий уйдёт в архив вместе с итогами. Журнал сохранится целиком, но XP
         начнёт считаться заново — в этом и смысл сезона.
       </p>
@@ -174,7 +174,7 @@ export function EndSeasonForm({
         <button
           type="button"
           onClick={() => setIsOpen(false)}
-          className="rounded-lg px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="rounded-xl px-4 py-2 text-sm text-ink-2 transition-colors hover:bg-sunken"
         >
           Отмена
         </button>

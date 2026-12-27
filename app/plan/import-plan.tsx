@@ -33,8 +33,8 @@ export function ImportPlan() {
   }, [state])
 
   return (
-    <details className="rounded-xl border border-dashed border-slate-300 p-4 dark:border-slate-700">
-      <summary className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-200">
+    <details className="rounded-xl border border-dashed border-line-strong p-4">
+      <summary className="cursor-pointer text-sm font-medium text-ink-2">
         Вставить план текстом
       </summary>
       <form action={formAction} className="mt-3 space-y-3">
@@ -47,7 +47,7 @@ export function ImportPlan() {
           spellCheck={false}
           aria-label="План текстом"
         />
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted">
           «Цель: …», под ней «Зачем», «Срок», «Показатель» и пункты «Неделя / След.
           неделя / Сегодня / Завтра». «Без цели» — пункты ни к чему не привязаны.
           Повторная вставка ничего не задвоит.

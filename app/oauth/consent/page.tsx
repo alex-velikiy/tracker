@@ -57,23 +57,23 @@ export default async function ConsentPage({
   } else {
     body = (
       <>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-2 text-sm text-ink-2">
           Claude ({new URL(details.redirect_uri).hostname}) сможет заполнять трекер за вас. Вы вошли как {user.email}.
         </p>
-        <h2 className="mt-6 text-sm font-medium text-slate-900 dark:text-slate-100">Сможет</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+        <h2 className="mt-6 font-semibold text-ink">Сможет</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-2">
           {CAN.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <h2 className="mt-4 text-sm font-medium text-slate-900 dark:text-slate-100">Не сможет</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+        <h2 className="mt-4 font-semibold text-ink">Не сможет</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-2">
           {CANNOT.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
         <ConsentForm authorizationId={authorizationId} />
-        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-4 text-xs text-muted">
           Разрешайте, только если сами сейчас подключаете трекер в Claude. Отключить можно в любой момент: Настройки → Claude.
         </p>
       </>
@@ -82,7 +82,7 @@ export default async function ConsentPage({
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-12">
-      <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Доступ для Claude</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Доступ для Claude</h1>
       {body}
     </main>
   )

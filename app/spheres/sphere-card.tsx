@@ -8,10 +8,10 @@ import type { Sphere } from '@/lib/types/domain'
 import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
 const iconButtonClass =
-  'rounded-lg border border-slate-300 px-2 py-1 text-sm text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+  'rounded-xl border border-line-strong px-2 py-1 text-sm text-ink-2 transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-40'
 
 const textButtonClass =
-  'rounded-lg px-2 py-1 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+  'rounded-xl px-2 py-1 text-sm text-ink-2 transition-colors hover:bg-sunken'
 
 export function SphereCard({
   sphere,
@@ -27,7 +27,7 @@ export function SphereCard({
   const [isEditing, setIsEditing] = useState(false)
 
   return (
-    <li className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <li className="card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span
@@ -36,8 +36,8 @@ export function SphereCard({
             className="sphere-bg size-3 shrink-0 rounded-full"
           />
           <div>
-            <p className="font-medium text-slate-900 dark:text-slate-50">{sphere.name}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="font-medium text-ink">{sphere.name}</p>
+            <p className="text-xs text-muted">
               {sphere.xpPerLevel} XP на уровень
               {sphere.levelGrowthPercent > 0
                 ? ` +${sphere.levelGrowthPercent}% за уровень`
@@ -104,7 +104,7 @@ export function SphereCard({
       </div>
 
       {isEditing ? (
-        <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <div className="mt-4 border-t border-line pt-4">
           <SphereForm
             action={updateSphere}
             sphere={sphere}

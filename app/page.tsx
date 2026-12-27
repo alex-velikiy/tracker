@@ -2,12 +2,14 @@ import Link from 'next/link'
 
 import { AdhocButton } from '@/app/adhoc-button'
 import { ChecklistRow } from '@/app/checklist-row'
-import { FocusCard, LevelBar } from '@/app/focus-card'
+import { FocusCard } from '@/app/focus-card'
 import { PlanToday } from '@/app/plan/plan-today'
+import { SphereGrid } from '@/app/sphere-grid'
 import { SportToday } from '@/app/sport/sport-today'
+import { TodayHero } from '@/app/today-hero'
 import { WeightCard } from '@/app/weight-card'
+import { Icon } from '@/components/icons'
 import { Nav } from '@/components/nav'
-import { SphereBar } from '@/components/sphere-bar'
 import { addDaysToDate, currentDate, startOfIsoWeek } from '@/lib/dates/day'
 import { closeDaysIfNeeded, type ClosingResult } from '@/lib/db/day-closing'
 import { getActiveSeason, listEntriesFrom } from '@/lib/db/entries'
@@ -18,9 +20,11 @@ import { getUserSettings, listSpheres, splitByArchived } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { listWorkoutProgram, listWorkoutSetsFrom } from '@/lib/db/training'
 import { findWeightMetric, overallLevel, pickMainTask } from '@/lib/home/focus'
+import { recentMarks, weekDays } from '@/lib/home/week'
 import { todayRows, weekRows } from '@/lib/plan/view'
 import { reviewReminder, weekFocus } from '@/lib/review/summary'
-import { adhocCountByTask, dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
+import { dayStatusByTask, isMarked, xpForDate } from '@/lib/scoring/day'
+import { activeEventCount } from '@/lib/scoring/events'
 import { seasonBounds } from '@/lib/scoring/season'
 import {
   perfectDays,
@@ -48,14 +52,14 @@ const WEIGHT_WINDOW_DAYS = 400
  * пользователь должен видеть, из чего сложилась цифра. Тон намеренно ровный:
  * система обязана пережить плохую неделю, а не добить за неё.
  */
-function ClosingNotice({ closing }: { closing: ClosingResult | null }) {
+function ClosingNotice({ closing, className }: { closing: ClosingResult | null; className: string }) {
   if (closing === null) return null
 
   if (!closing.ok) {
     return (
-      <p className="mt-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-        Не удалось закрыть пропущенные дни: {closing.message}. Отмечаться можно —
-        штрафы начислятся при следующей загрузке.
+      <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+        Не удалось закрыть прошлые дни: {closing.message}. Отмечаться можно, они
+        закроются при следующей загрузке.
       </p>
     )
   }
@@ -65,23 +69,19 @@ function ClosingNotice({ closing }: { closing: ClosingResult | null }) {
   const partial = closing.inserted !== closing.missedCount + closing.restCount
 
   return (
-    <div className="mt-6 rounded-lg bg-slate-50 px-4 py-3 text-sm dark:bg-slate-900">
-      <p className="text-slate-700 dark:text-slate-200">
-        Пока вас не было, закрыто дней: {closing.daysClosed}.
+    <div className={className}>
+      <p className="font-medium text-ink">Сегодня считается с чистого листа</p>
+      <p className="mt-0.5 text-xs text-muted">
+        {partial
+          ? 'Прошлые дни уже закрыло другое устройство, повторно ничего не начислено.'
+          : [
+              `Закрыто дней: ${closing.daysClosed}`,
+              `без отметки: ${closing.missedCount}${closing.xpLost !== 0 ? ` (${closing.xpLost} XP)` : ''}`,
+              closing.restCount > 0 ? `отдых: ${closing.restCount}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
       </p>
-
-      {partial ? (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Часть дней уже закрыло другое устройство — повторно ничего не начислено.
-        </p>
-      ) : (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Пропусков: {closing.missedCount}
-          {closing.xpLost !== 0 ? ` на ${closing.xpLost} XP` : ''}
-          {closing.restCount > 0 ? ` · rest-дней: ${closing.restCount}` : ''}. Это
-          уже позади — сегодня считается с чистого листа.
-        </p>
-      )}
     </div>
   )
 }
@@ -152,7 +152,6 @@ export default async function DashboardPage() {
   // XP — только по активному сезону; состояние дня и серии — по всему окну.
   const totals = xpBySphere(seasonEntries)
   const statuses = dayStatusByTask(entries, today)
-  const adhocCounts = adhocCountByTask(entries, today)
   const todayXp = xpForDate(seasonEntries, today)
   const dayStatuses = statusByTaskAndDate(entries)
 
@@ -202,6 +201,13 @@ export default async function DashboardPage() {
         sphere={sphereById.get(row.task.sphereId)}
         status={row.status}
         streak={row.streak}
+        marks={recentMarks({
+          statuses: dayStatuses,
+          taskId: row.task.id,
+          createdDate: row.task.createdDate,
+          today,
+          count: 7,
+        })}
         rest={restDaysLeft({
           entries,
           taskId: row.task.id,
@@ -214,20 +220,18 @@ export default async function DashboardPage() {
 
   if (activeSpheres.length === 0) {
     return (
-      <main className="mx-auto w-full max-w-2xl px-6 py-8">
+      <main className="page">
         <Nav current="/" />
-        <div className="mt-8 rounded-xl border border-slate-200 px-4 py-10 text-center dark:border-slate-800">
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            Система пустая — её нужно настроить под себя.
-          </p>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Начните со{' '}
-            <Link href="/spheres" className="underline underline-offset-2">
+        <div className="card mt-2 px-4 py-10 text-center">
+          <p className="font-semibold text-ink">Здесь будет твой день</p>
+          <p className="mt-2 text-sm text-ink-2">
+            Начни со{' '}
+            <Link href="/spheres" className="font-medium text-accent underline underline-offset-2">
               сфер
             </Link>
-            , потом заведите{' '}
-            <Link href="/tasks" className="underline underline-offset-2">
-              события
+            , потом заведи{' '}
+            <Link href="/tasks" className="font-medium text-accent underline underline-offset-2">
+              привычки и события
             </Link>
             .
           </p>
@@ -236,17 +240,37 @@ export default async function DashboardPage() {
     )
   }
 
+  const notice = 'card px-4 py-3 text-sm text-ink-2'
+
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page page-wide space-y-4">
       <Nav current="/" />
 
-      <ClosingNotice closing={closing} />
+      <TodayHero
+        week={weekDays({ statuses: dayStatuses, tasks: dailyTasks, today })}
+        done={markedCount}
+        total={dailyTasks.length}
+        todayXp={todayXp}
+        level={level.level}
+        levelPercent={level.percent}
+        seasonXp={sumXp(seasonEntries)}
+        perfect={perfect}
+      />
+
+      {!season ? (
+        <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+          Нет активного сезона — отметки не сохранятся. Сезон создаётся при
+          регистрации; если он пропал, это баг.
+        </p>
+      ) : null}
+
+      <ClosingNotice closing={closing} className={notice} />
 
       {seasonIsOver ? (
-        <p className="mt-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+        <p className={notice}>
           Срок сезона вышел. Отмечаться можно и дальше —{' '}
-          <Link href="/season" className="underline underline-offset-2">
-            подведите итоги
+          <Link href="/season" className="font-medium text-accent underline underline-offset-2">
+            подведи итоги
           </Link>
           , когда будет настроение.
         </p>
@@ -255,125 +279,85 @@ export default async function DashboardPage() {
       {reminder !== null ? (
         <Link
           href="/review"
-          className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-900 transition-colors hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100 dark:hover:bg-sky-900"
+          className="flex items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium text-accent"
         >
-          <span>
+          <Icon name="review" />
+          <span className="min-w-0 flex-1">
             {reminder === 'this-week'
-              ? 'Воскресенье — время разобрать неделю и записать шаги на следующую'
-              : 'Разбор прошлой недели ещё не сделан — пять минут, и неделя спланирована'}
+              ? 'Воскресенье: разбери неделю и запиши шаги на следующую'
+              : 'Прошлая неделя ещё не разобрана, это пять минут'}
           </span>
-          <span className="shrink-0 text-xs">разбор →</span>
+          <Icon name="arrow" />
         </Link>
       ) : null}
 
-      <FocusCard
-        item={mainTask}
-        goalTitle={mainTask?.goalId ? goalTitle.get(mainTask.goalId) : undefined}
-        hasGoals={liveGoals.length > 0}
-        weekFocus={focusOfWeek}
-      />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+        <div className="min-w-0 space-y-4">
+          <FocusCard
+            item={mainTask}
+            goalTitle={mainTask?.goalId ? goalTitle.get(mainTask.goalId) : undefined}
+            hasGoals={liveGoals.length > 0}
+            weekFocus={focusOfWeek}
+          />
 
-      <SportToday
-        hasProgram={program.days.some((day) => day.archivedAt === null)}
-        workout={workout}
-        progress={workoutProgress(workout, workoutSets, today)}
-      />
+          <section className="card pt-4 pb-2">
+            <div className="flex items-baseline justify-between gap-2 px-4 pb-1">
+              <h2 className="font-semibold text-ink">Привычки</h2>
+              <Link href="/tasks" className="text-xs text-muted underline-offset-2 hover:underline">
+                настроить
+              </Link>
+            </div>
+            {dailyTasks.length === 0 ? (
+              <p className="px-4 py-6 text-center text-sm text-muted">
+                Ежедневных привычек пока нет —{' '}
+                <Link href="/tasks" className="font-medium text-accent underline underline-offset-2">
+                  добавь первую
+                </Link>
+                .
+              </p>
+            ) : (
+              <ul>{habitRows.map(renderHabit)}</ul>
+            )}
+          </section>
 
-      <section className="mt-8">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-            Привычки на сегодня
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {dailyTasks.length > 0 ? `${markedCount} из ${dailyTasks.length} · ` : ''}
-            {todayXp > 0 ? '+' : ''}
-            {todayXp} XP
-          </p>
+          {adhocTasks.length > 0 ? (
+            <section>
+              <h2 className="px-1 font-semibold text-ink">Случилось сегодня</h2>
+              <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                {adhocTasks.map((task) => (
+                  <AdhocButton
+                    key={task.id}
+                    task={task}
+                    sphere={sphereById.get(task.sphereId)}
+                    usedToday={activeEventCount(entries, task.id, today)}
+                  />
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </div>
 
-        {perfect.thisWeek > 0 || perfect.streak > 1 ? (
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {[
-              perfect.thisWeek > 0 ? `Идеальных дней на неделе: ${perfect.thisWeek}` : null,
-              perfect.streak > 1
-                ? `${perfect.thisWeek > 0 ? 'подряд' : 'Идеальных дней подряд'}: ${perfect.streak}`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        ) : null}
+        <div className="min-w-0 space-y-4">
+          <SportToday
+            hasProgram={program.days.some((day) => day.archivedAt === null)}
+            workout={workout}
+            progress={workoutProgress(workout, workoutSets, today)}
+          />
 
-        {dailyTasks.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            Ежедневных событий пока нет —{' '}
-            <Link href="/tasks" className="underline underline-offset-2">
-              добавьте первое
-            </Link>
-            .
-          </p>
-        ) : (
-          <ul className="mt-3 space-y-3">{habitRows.map(renderHabit)}</ul>
-        )}
-      </section>
+          <PlanToday
+            dayRows={dayRows}
+            weekRows={weekPlanRows}
+            goalTitle={goalTitle}
+            hasGoals={liveGoals.length > 0}
+          />
 
-      <LevelBar level={level.level} percent={level.percent} seasonXp={sumXp(seasonEntries)} />
+          {weightMetric ? (
+            <WeightCard metric={weightMetric} values={weightValues} today={today} />
+          ) : null}
 
-      {weightMetric ? (
-        <WeightCard metric={weightMetric} values={weightValues} today={today} />
-      ) : null}
-
-      <details className="mt-8 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800">
-        <summary className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-200">
-          План, сферы и уровни
-        </summary>
-
-        <PlanToday
-          dayRows={dayRows}
-          weekRows={weekPlanRows}
-          goalTitle={goalTitle}
-          hasGoals={liveGoals.length > 0}
-        />
-
-        <ul className="mt-8 space-y-3 pb-2">
-          {activeSpheres.map((sphere) => (
-            <SphereBar
-              key={sphere.id}
-              sphere={sphere}
-              rawXp={totals.get(sphere.id) ?? 0}
-            />
-          ))}
-        </ul>
-      </details>
-
-      {adhocTasks.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-            Разовое
-          </h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Отмечается вручную, когда случилось.
-          </p>
-
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {adhocTasks.map((task) => (
-              <AdhocButton
-                key={task.id}
-                task={task}
-                sphere={sphereById.get(task.sphereId)}
-                usedToday={adhocCounts.get(task.id) ?? 0}
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {!season ? (
-        <p className="mt-8 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-          Нет активного сезона — отметки не сохранятся. Сезон создаётся при
-          регистрации; если он пропал, это баг.
-        </p>
-      ) : null}
+          <SphereGrid spheres={activeSpheres} totals={totals} />
+        </div>
+      </div>
     </main>
   )
 }

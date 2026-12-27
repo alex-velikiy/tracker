@@ -55,12 +55,12 @@ function SphereResults({ summary }: { summary: SeasonSummary }) {
               style={sphereColorVars(result.color)}
               className="sphere-bg size-2.5 shrink-0 rounded-full"
             />
-            <span className="truncate text-slate-700 dark:text-slate-200">
+            <span className="truncate text-ink-2">
               {result.name}
             </span>
           </span>
 
-          <span className="shrink-0 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+          <span className="shrink-0 text-xs tabular-nums text-muted">
             ур. {result.progress.level} · {result.progress.displayXp} XP
           </span>
         </li>
@@ -81,10 +81,10 @@ function Counters({ summary }: { summary: SeasonSummary }) {
   if (items.length === 0) return null
 
   return (
-    <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+    <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {items.map((item) => (
         <li key={item.label}>
-          <span className="tabular-nums text-slate-700 dark:text-slate-200">
+          <span className="tabular-nums text-ink-2">
             {item.value}
           </span>{' '}
           {item.label}
@@ -176,14 +176,14 @@ export default async function SeasonPage() {
     : null
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page">
       <Nav current="/season" />
 
-      <div className="mt-8 space-y-2">
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">
+      <div className="mt-1 space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">
           Сезон
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-muted">
           XP не копится бесконечно. В конце сезона итоги уходят в архив, счётчики
           начинаются заново — иначе шкала обесценивает и рекорд, и провал.
         </p>
@@ -198,13 +198,13 @@ export default async function SeasonPage() {
             </p>
           ) : null}
 
-          <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+          <div className="card p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="font-medium text-slate-900 dark:text-slate-50">
+                <h2 className="font-medium text-ink">
                   {current.name}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-xs text-muted">
                   {formatDate(bounds.startDate)} — {formatDate(bounds.endDate)} ·{' '}
                   {bounds.isOver
                     ? `${pluralize(bounds.totalDays, 'день', 'дня', 'дней')}, срок вышел`
@@ -215,9 +215,9 @@ export default async function SeasonPage() {
               <EditSeasonForm season={current} />
             </div>
 
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken">
               <div
-                className="h-full rounded-full bg-slate-400 dark:bg-slate-500"
+                className="h-full rounded-full bg-faint"
                 style={{
                   width: `${Math.min(100, Math.round((bounds.dayNumber / bounds.totalDays) * 100))}%`,
                 }}
@@ -237,7 +237,7 @@ export default async function SeasonPage() {
           </div>
         </section>
       ) : (
-        <p className="mt-6 rounded-xl border border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <p className="card mt-6 px-4 py-8 text-center text-sm text-muted">
           Активного сезона нет. Он создаётся при регистрации — если пропал, это
           баг.
         </p>
@@ -245,21 +245,21 @@ export default async function SeasonPage() {
 
       {allTime.spheres.length > 0 ? (
         <section className="mt-10">
-          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+          <h2 className="font-semibold text-ink">
             За всё время
           </h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-muted">
             Счётчики обнуляются на границе сезона, но набранное никуда не
             девается. Здесь всё вместе, включая завершённые сезоны.
           </p>
 
-          <p className="mt-3 text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
+          <p className="mt-3 text-2xl font-semibold tabular-nums text-ink">
             {formatDelta(allTime.total)} XP
           </p>
 
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-500 dark:text-slate-400">
+              <thead className="text-muted">
                 <tr>
                   <th scope="col" className="py-1.5 pr-3 font-medium">
                     Сфера
@@ -279,11 +279,11 @@ export default async function SeasonPage() {
                 </tr>
               </thead>
 
-              <tbody className="text-slate-700 dark:text-slate-200">
+              <tbody className="text-ink-2">
                 {allTime.spheres.map((row) => (
                   <tr
                     key={row.sphereId}
-                    className="border-t border-slate-100 dark:border-slate-800"
+                    className="border-t border-line"
                   >
                     <th scope="row" className="py-1.5 pr-3 font-normal">
                       <span className="flex items-center gap-2">
@@ -314,7 +314,7 @@ export default async function SeasonPage() {
                 ))}
               </tbody>
 
-              <tfoot className="border-t border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              <tfoot className="border-t border-line text-muted">
                 <tr>
                   <th scope="row" className="py-1.5 pr-3 font-normal">
                     Всего
@@ -327,7 +327,7 @@ export default async function SeasonPage() {
                       {formatDelta(allTime.bySeason.get(season.id) ?? 0)}
                     </td>
                   ))}
-                  <td className="py-1.5 text-right font-medium tabular-nums text-slate-900 dark:text-slate-100">
+                  <td className="py-1.5 text-right font-medium tabular-nums text-ink">
                     {formatDelta(allTime.total)}
                   </td>
                 </tr>
@@ -339,7 +339,7 @@ export default async function SeasonPage() {
 
       {past.length > 0 ? (
         <section className="mt-10">
-          <h2 className="text-sm font-medium text-slate-500 dark:text-slate-400">
+          <h2 className="text-sm font-medium text-muted">
             Прошлые сезоны
           </h2>
 
@@ -355,18 +355,18 @@ export default async function SeasonPage() {
               return (
                 <li
                   key={season.id}
-                  className="rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+                  className="card p-4"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="font-medium text-slate-900 dark:text-slate-50">
+                    <h3 className="font-medium text-ink">
                       {season.name}
                     </h3>
-                    <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    <span className="text-xs tabular-nums text-muted">
                       {formatDelta(summary.totalXp)} XP
                     </span>
                   </div>
 
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-xs text-muted">
                     {formatDate(bounds.startDate)} — {formatDate(bounds.endDate)}
                   </p>
 

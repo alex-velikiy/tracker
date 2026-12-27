@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 }
 
 const downloadClass =
-  'rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+  'rounded-xl border border-line-strong px-3 py-2 text-sm text-ink-2 transition-colors hover:bg-sunken'
 
 export default async function SettingsPage() {
   const user = await requireUser()
@@ -33,31 +33,31 @@ export default async function SettingsPage() {
     : null
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page">
       <Nav current="/settings" />
 
-      <div className="mt-8 space-y-2">
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">
+      <div className="mt-1 space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">
           Настройки
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{user.email}</p>
+        <p className="text-sm text-muted">{user.email}</p>
       </div>
 
       {settings ? (
         <>
           <section className="mt-8">
-            <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+            <h2 className="font-semibold text-ink">
               Время
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-muted">
               Сейчас у вас {localTime}, приложение считает это днём {today}.
             </p>
 
-            <div className="mt-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+            <div className="card mt-4 p-4">
               <SettingsForm settings={settings} timezones={listTimezones()} />
             </div>
 
-            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-xs text-muted">
               Прошлое не пересчитывается: у каждой записи журнала дата
               зафиксирована в момент события. Переезд в другую страну не
               перекроит историю задним числом.
@@ -67,19 +67,19 @@ export default async function SettingsPage() {
           <ClaudePanel timezone={settings.timezone} />
 
           <section className="mt-10">
-            <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+            <h2 className="font-semibold text-ink">
               Экспорт
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-muted">
               Данные ваши и должны уметь уезжать из приложения.
             </p>
 
             <div className="mt-4 space-y-4">
-              <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-                <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+              <div className="card p-4">
+                <h3 className="text-sm font-medium text-ink">
                   JSON
                 </h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-muted">
                   Всё целиком: настройки, сезоны, сферы, события и журнал без
                   сокращений.
                 </p>
@@ -88,11 +88,11 @@ export default async function SettingsPage() {
                 </a>
               </div>
 
-              <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-                <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+              <div className="card p-4">
+                <h3 className="text-sm font-medium text-ink">
                   CSV
                 </h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-muted">
                   Журнал таблицей: дата, сфера, событие, статус, XP. Excel в
                   русской локали понимает только вариант с точкой с запятой,
                   остальные инструменты — оба.
@@ -114,7 +114,7 @@ export default async function SettingsPage() {
           </section>
         </>
       ) : (
-        <p className="mt-8 rounded-xl border border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <p className="card mt-8 px-4 py-8 text-center text-sm text-muted">
           Настройки не найдены. Они создаются при регистрации — если пропали,
           это баг.
         </p>

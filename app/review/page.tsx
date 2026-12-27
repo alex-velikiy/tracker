@@ -12,7 +12,7 @@ import { getUserSettings, listSpheres } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { listWorkoutProgram, listWorkoutSetsFrom } from '@/lib/db/training'
 import { formatLongDate } from '@/lib/format/date'
-import { formatNumber, formatSigned } from '@/lib/format/number'
+import { formatSigned, formatWithUnit } from '@/lib/format/number'
 import { findWeightMetric } from '@/lib/home/focus'
 import { reviewWeekStart, summarizeWeek } from '@/lib/review/summary'
 import { requireUser } from '@/lib/supabase/auth'
@@ -87,37 +87,71 @@ export default async function ReviewPage() {
   )
 
   const habitsMarked = summary.habits.done + summary.habits.min
-  const lines = [
-    `Привычки: отмечено ${habitsMarked}${summary.habits.min > 0 ? ` (из них минимум ${summary.habits.min})` : ''}, пропусков ${summary.habits.missed}${summary.habits.rest > 0 ? `, rest-дней ${summary.habits.rest}` : ''}`,
-    summary.plan.total > 0
-      ? `План: сделано ${summary.plan.done} из ${summary.plan.total}`
-      : 'План: на эту неделю ничего не было записано',
-    summary.workouts.planned > 0
-      ? `Тренировки: ${summary.workouts.done} из ${summary.workouts.planned}${summary.workouts.partial > 0 ? `, ещё ${summary.workouts.partial} не до конца` : ''}`
-      : 'Тренировки: программы на эту неделю не было',
+  const habitsDue = habitsMarked + summary.habits.missed
+  const tiles: { label: string; value: string; detail: string; percent: number | null }[] = [
+    {
+      label: 'Привычки',
+      value: `${habitsMarked} из ${habitsDue}`,
+      detail: [
+        summary.habits.min > 0 ? `минимум ${summary.habits.min}` : null,
+        summary.habits.rest > 0 ? `отдых ${summary.habits.rest}` : null,
+      ]
+        .filter(Boolean)
+        .join(', '),
+      percent: habitsDue > 0 ? (habitsMarked / habitsDue) * 100 : 0,
+    },
+    {
+      label: 'План',
+      value: summary.plan.total > 0 ? `${summary.plan.done} из ${summary.plan.total}` : 'пусто',
+      detail: summary.plan.total > 0 ? 'задач и шагов' : 'ничего не записано',
+      percent: summary.plan.total > 0 ? (summary.plan.done / summary.plan.total) * 100 : 0,
+    },
+    {
+      label: 'Тренировки',
+      value: summary.workouts.planned > 0 ? `${summary.workouts.done} из ${summary.workouts.planned}` : 'нет',
+      detail:
+        summary.workouts.partial > 0
+          ? `ещё ${summary.workouts.partial} не до конца`
+          : summary.workouts.planned > 0
+            ? 'по программе'
+            : 'программы не было',
+      percent: summary.workouts.planned > 0 ? (summary.workouts.done / summary.workouts.planned) * 100 : 0,
+    },
     ...(weightMetric
       ? [
-          summary.weight
-            ? `${weightMetric.name}: ${formatNumber(summary.weight.first)} → ${formatNumber(summary.weight.last)}${weightMetric.unit ? ` ${weightMetric.unit}` : ''} (${formatSigned(summary.weight.last - summary.weight.first)})`
-            : `${weightMetric.name}: замеров за неделю нет`,
+          {
+            label: weightMetric.name,
+            value: summary.weight ? formatWithUnit(summary.weight.last, weightMetric.unit) : 'нет замеров',
+            detail: summary.weight ? `за неделю ${formatSigned(summary.weight.last - summary.weight.first)}` : '',
+            percent: null,
+          },
         ]
       : []),
   ]
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page">
       <Nav current="/review" />
 
-      <section className="mt-8">
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-50">Разбор недели</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <section className="mt-1">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Разбор недели</h1>
+        <p className="mt-1 text-sm text-muted">
           {weekLabel(weekStart, year)}
           {current ? ' · разбор сохранён, можно дополнить' : ''}
         </p>
 
-        <ul className="mt-4 space-y-1.5 rounded-xl border border-slate-200 p-4 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-200">
-          {lines.map((line) => (
-            <li key={line}>{line}</li>
+        <ul className="mt-4 grid grid-cols-2 gap-3">
+          {tiles.map((tile) => (
+            <li key={tile.label} className="card p-3.5">
+              <p className="text-xs text-muted">{tile.label}</p>
+              <p className="mt-0.5 text-lg font-bold tabular-nums text-ink">{tile.value}</p>
+              {tile.percent !== null ? (
+                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line">
+                  <span className="block h-full rounded-full bg-good" style={{ width: `${tile.percent}%` }} />
+                </span>
+              ) : null}
+              <p className="mt-1.5 text-xs text-muted">{tile.detail}</p>
+            </li>
           ))}
         </ul>
       </section>
@@ -135,15 +169,15 @@ export default async function ReviewPage() {
 
       {nextSteps.length > 0 ? (
         <section className="mt-8">
-          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+          <h2 className="font-semibold text-ink">
             Уже в плане на следующую неделю
           </h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-200">
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-2">
             {nextSteps.map((item) => (
               <li key={item.id}>{item.title}</li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-muted">
             Поправить или убрать — на странице{' '}
             <Link href="/plan" className="underline underline-offset-2">
               «План»
@@ -155,16 +189,16 @@ export default async function ReviewPage() {
 
       {past.length > 0 ? (
         <details className="mt-8">
-          <summary className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-200">
+          <summary className="cursor-pointer text-sm font-medium text-ink-2">
             Прошлые разборы: {past.length}
           </summary>
           <ul className="mt-3 space-y-3">
             {past.map((review) => (
               <li
                 key={review.id}
-                className="rounded-xl border border-slate-200 p-4 text-sm dark:border-slate-800"
+                className="card p-4 text-sm"
               >
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-muted">
                   {weekLabel(review.weekStart, year)}
                 </p>
                 {review.wentWell ? <p className="mt-2 whitespace-pre-line">✓ {review.wentWell}</p> : null}

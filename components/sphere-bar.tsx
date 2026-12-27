@@ -21,10 +21,10 @@ export function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) 
             style={sphereColorVars(sphere.color)}
             className="sphere-bg size-2.5 shrink-0 rounded-full"
           />
-          <span className="truncate font-medium text-slate-900 dark:text-slate-50">
+          <span className="truncate font-medium text-ink">
             {sphere.name}
           </span>
-          <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+          <span className="shrink-0 text-xs text-muted">
             ур. {progress.level}
           </span>
         </span>
@@ -33,7 +33,7 @@ export function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) 
           className={`shrink-0 text-xs tabular-nums ${
             isNegative
               ? 'text-rose-600 dark:text-rose-400'
-              : 'text-slate-500 dark:text-slate-400'
+              : 'text-muted'
           }`}
         >
           {isNegative
@@ -42,7 +42,7 @@ export function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) 
         </span>
       </div>
 
-      <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+      <div className="h-2 overflow-hidden rounded-full bg-sunken">
         <div
           className="sphere-bg h-full rounded-full transition-[width]"
           style={{
@@ -53,7 +53,7 @@ export function SphereBar({ sphere, rawXp }: { sphere: Sphere; rawXp: number }) 
       </div>
 
       {progress.isAtFloor ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted">
           Достигнут пол — ниже не опустится. Одной хорошей недели хватит, чтобы
           выбраться.
         </p>

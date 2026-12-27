@@ -15,16 +15,16 @@ export const metadata: Metadata = {
 export default function OfflinePage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-12">
-      <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">
+      <h1 className="text-2xl font-bold tracking-tight text-ink">
         Нет сети
       </h1>
 
-      <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-3 text-sm text-ink-2">
         Экраны, которые вы открывали раньше, доступны для чтения. Отметки без
         сети не сохранятся — их нужно поставить, когда связь вернётся.
       </p>
 
-      <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">
+      <p className="mt-6 text-sm text-muted">
         Серия из-за этого не оборвётся: сегодняшний день не считается пропущенным,
         пока он не закончился.
       </p>

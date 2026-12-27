@@ -25,12 +25,12 @@ export function HistoryCard({
   emptyText: string
 }) {
   const tab = (active: boolean) =>
-    `rounded px-2 py-1 ${active ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`
+    `rounded-lg px-2.5 py-1.5 ${active ? 'bg-accent text-on-accent' : 'text-muted hover:bg-sunken'}`
 
   return (
     <section className="mt-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-medium text-slate-500 dark:text-slate-400">Как менялось по месяцам</h2>
+        <h2 className="font-semibold text-ink">Как менялось по месяцам</h2>
         {canKzt ? (
           <div className="flex gap-1 text-xs">
             <Link href={`${basePath}?cur=kzt`} aria-current={currency === 'kzt' ? 'page' : undefined} className={tab(currency === 'kzt')}>
@@ -43,11 +43,11 @@ export function HistoryCard({
         ) : null}
       </div>
       {count < 2 ? (
-        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{emptyText}</p>
+        <p className="mt-3 text-sm text-muted">{emptyText}</p>
       ) : (
-        <div className="mt-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+        <div className="card mt-3 p-3">
           <MonthBars months={bars} series={[{ key: 'total', className: colorClass, label: 'Итог' }]} ariaLabel="Итог по месяцам" />
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-muted">
             {delta ? (
               <>
                 За месяц: <span className="money">{delta}</span>.{' '}

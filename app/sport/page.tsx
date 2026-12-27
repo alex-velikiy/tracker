@@ -32,12 +32,12 @@ export const metadata: Metadata = {
 const HISTORY_DAYS = 60
 
 const STATE_STYLE: Record<WeekDayState, string> = {
-  done: 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950',
+  done: 'border-good bg-good text-on-accent',
   partial: 'border-emerald-500 text-emerald-700 dark:text-emerald-300',
-  missed: 'border-slate-300 text-slate-400 line-through dark:border-slate-700 dark:text-slate-500',
-  today: 'border-slate-900 text-slate-900 dark:border-slate-100 dark:text-slate-100',
-  upcoming: 'border-slate-300 text-slate-700 dark:border-slate-700 dark:text-slate-300',
-  rest: 'border-dashed border-slate-200 text-slate-400 dark:border-slate-800 dark:text-slate-600',
+  missed: 'border-line-strong text-faint line-through',
+  today: 'border-accent text-ink',
+  upcoming: 'border-line-strong text-ink-2',
+  rest: 'border-dashed border-line text-faint',
 }
 
 const STATE_LABEL: Record<WeekDayState, string> = {
@@ -87,26 +87,26 @@ export default async function SportPage({
   const next = addDaysToDate(date, 1)
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page">
       <Nav current="/sport" />
 
-      <div className="mt-8 space-y-2">
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Спорт</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+      <div className="mt-1 space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Спорт</h1>
+        <p className="text-sm text-muted">
           Программа по дням недели. Вписывай, сколько сделал в подходе, и ставь галочку. В
           прошлый раз — подсказка, сколько было: попробуй хотя бы на один больше.
         </p>
       </div>
 
       {activeDays.length === 0 ? (
-        <p className="mt-6 rounded-xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
+        <p className="mt-6 rounded-xl border border-dashed border-line-strong px-4 py-6 text-sm text-ink-2">
           Программы пока нет. Впиши её ниже текстом — по дням недели, как в заметках.
         </p>
       ) : (
         <>
           <section className="mt-6">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+              <h2 className="font-semibold text-ink">
                 {isToday ? 'Сегодня' : formatLongDate(date)}, {WEEKDAY_LONG[isoWeekday(date) - 1]}
                 {workout && workout.exercises.length > 0 ? ` · ${workout.day.title}` : ''}
               </h2>
@@ -114,7 +114,7 @@ export default async function SportPage({
                 {previous >= earliest ? (
                   <Link
                     href={`/sport?date=${previous}`}
-                    className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                    className="rounded-md px-2 py-1 text-muted hover:bg-sunken"
                   >
                     ← день назад
                   </Link>
@@ -122,7 +122,7 @@ export default async function SportPage({
                 {!isToday ? (
                   <Link
                     href={next >= today ? '/sport' : `/sport?date=${next}`}
-                    className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                    className="rounded-md px-2 py-1 text-muted hover:bg-sunken"
                   >
                     {next >= today ? 'к сегодня →' : 'день вперёд →'}
                   </Link>
@@ -131,13 +131,13 @@ export default async function SportPage({
             </div>
 
             {!workout || workout.exercises.length === 0 ? (
-              <p className="mt-3 rounded-xl border border-slate-200 px-4 py-4 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
+              <p className="card mt-3 px-4 py-4 text-sm text-ink-2">
                 {workout ? `${workout.day.title}. ` : 'По программе отдых. '}
                 Прогулка или растяжка не помешают, но отдых — тоже часть роста.
               </p>
             ) : (
               <>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-muted">
                   Подходов отмечено: {progress.done} из {progress.total}
                   {progress.total > 0 && progress.done === progress.total ? ' — тренировка сделана' : ''}
                 </p>
@@ -148,19 +148,19 @@ export default async function SportPage({
                     return (
                       <li
                         key={exercise.id}
-                        className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"
+                        className="card p-3"
                       >
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                          <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
+                          <p className="text-sm font-medium text-ink">
                             {exercise.name}
                           </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                          <p className="text-xs text-muted">
                             {exercise.sets > 1 ? `${exercise.sets} × ` : ''}
                             {exercise.target ?? ''}
                           </p>
                         </div>
                         {exercise.note ? (
-                          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          <p className="mt-0.5 text-xs text-muted">
                             {exercise.note}
                           </p>
                         ) : null}
@@ -183,7 +183,7 @@ export default async function SportPage({
                           })}
                         </div>
                         {last ? (
-                          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                          <p className="mt-2 text-xs text-muted">
                             В прошлый раз ({formatLongDate(last.date)}): {formatSetResults(last.values, last.weights)}
                           </p>
                         ) : null}
@@ -197,15 +197,15 @@ export default async function SportPage({
 
           <section className="mt-8">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">Эта неделя</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <h2 className="font-semibold text-ink">Эта неделя</h2>
+              <p className="text-xs text-muted">
                 Тренировок: {trainedThisWeek} из {plannedThisWeek}
               </p>
             </div>
             <ul className="mt-3 grid grid-cols-7 gap-1.5">
               {week.map((day) => {
                 const className = `flex flex-col items-center rounded-lg border px-1 py-2 text-xs ${STATE_STYLE[day.state]} ${
-                  day.date === date ? 'ring-2 ring-slate-400 ring-offset-1 dark:ring-offset-slate-950' : ''
+                  day.date === date ? 'ring-2 ring-accent ring-offset-1' : ''
                 }`
                 const title = `${WEEKDAY_LONG[day.weekday - 1]}: ${day.title ?? 'отдых'}, ${STATE_LABEL[day.state]}`
                 const content = (
@@ -239,8 +239,8 @@ export default async function SportPage({
       )}
 
       <section className="mt-10">
-        <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">Программа</h2>
-        <div className="mt-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+        <h2 className="font-semibold text-ink">Программа</h2>
+        <div className="card mt-3 p-4">
           <ProgramForm text={formatProgram(activeDays, activeExercises)} />
         </div>
       </section>

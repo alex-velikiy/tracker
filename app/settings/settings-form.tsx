@@ -58,7 +58,7 @@ export function SettingsForm({
       <div className="flex items-center gap-3">
         <SubmitButton pendingLabel="Сохраняем…">Сохранить</SubmitButton>
         {state.status === 'success' ? (
-          <span className="text-sm text-slate-500 dark:text-slate-400">Сохранено</span>
+          <span className="text-sm text-muted">Сохранено</span>
         ) : null}
       </div>
     </form>

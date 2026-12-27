@@ -13,7 +13,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="w-full rounded-lg bg-slate-900 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+      className="w-full rounded-xl bg-accent px-4 py-3 text-sm font-medium text-on-accent transition-colors hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
     >
       {pending ? 'Отправляем…' : 'Получить ссылку для входа'}
     </button>
@@ -26,14 +26,14 @@ export function LoginForm({ next }: { next?: string }) {
   if (state.status === 'sent') {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-slate-700 dark:text-slate-200">
+        <p className="text-sm text-ink-2">
           Письмо отправлено на <strong>{state.email}</strong>. Откройте ссылку из
           него — она действует один раз.
         </p>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted">
           Открывайте ссылку в этом же браузере — обмен кода привязан к нему.
         </p>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted">
           Не пришло? Проверьте спам и попробуйте ещё раз через минуту.
         </p>
       </div>
@@ -47,7 +47,7 @@ export function LoginForm({ next }: { next?: string }) {
       <div className="space-y-2">
         <label
           htmlFor="email"
-          className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+          className="block text-sm font-medium text-ink-2"
         >
           Email
         </label>
@@ -58,7 +58,7 @@ export function LoginForm({ next }: { next?: string }) {
           autoComplete="email"
           required
           placeholder="you@example.com"
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition-colors focus:border-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-300"
+          className="w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-accent"
         />
       </div>
 

@@ -6,7 +6,7 @@ import { useFormStatus } from 'react-dom'
 import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
 const inputClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none sm:text-sm transition-colors focus:border-slate-900 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-300'
+  'w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-base text-ink outline-none sm:text-sm transition-colors focus:border-accent disabled:opacity-60'
 
 export function Field({
   label,
@@ -25,7 +25,7 @@ export function Field({
     <div className="space-y-1.5">
       <label
         htmlFor={htmlFor}
-        className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+        className="block text-sm font-medium text-ink-2"
       >
         {label}
       </label>
@@ -33,7 +33,7 @@ export function Field({
       {error ? (
         <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
       ) : hint ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400">{hint}</p>
+        <p className="text-xs text-muted">{hint}</p>
       ) : null}
     </div>
   )
@@ -66,8 +66,8 @@ export function SubmitButton({
     'rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60'
   const styles =
     variant === 'primary'
-      ? 'bg-slate-900 text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white'
-      : 'border border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+      ? 'bg-accent text-on-accent hover:bg-accent-strong'
+      : 'border border-line-strong text-ink-2 hover:bg-sunken'
 
   return (
     <button type="submit" disabled={pending} className={`${base} ${styles}`}>
@@ -116,7 +116,7 @@ export function ColorPicker({
           <span
             aria-hidden
             style={sphereColorVars(color)}
-            className="sphere-bg block size-7 rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-slate-900 peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500 dark:ring-offset-slate-950 dark:peer-checked:ring-slate-100"
+            className="sphere-bg block size-7 rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent"
           />
           <span className="sr-only">{color}</span>
         </label>

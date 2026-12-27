@@ -59,23 +59,23 @@ export function BalancesForm({ sections }: { sections: readonly BalanceSection[]
         section.groups.length === 0 ? null : (
           <section key={section.title} className="space-y-3">
             <div>
-              <h3 className="text-sm font-medium text-slate-700 dark:text-slate-200">{section.title}</h3>
-              {section.hint ? <p className="text-xs text-slate-500 dark:text-slate-400">{section.hint}</p> : null}
+              <h3 className="text-sm font-medium text-ink-2">{section.title}</h3>
+              {section.hint ? <p className="text-xs text-muted">{section.hint}</p> : null}
             </div>
           {section.groups.map((group) => (
-        <fieldset key={group.accountId} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+        <fieldset key={group.accountId} className="card p-3">
           <legend className="sr-only">{group.name}</legend>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
-              {group.name} <span className="font-normal text-slate-500 dark:text-slate-400">· {group.kindLabel}</span>
+            <p className="text-sm font-medium text-ink">
+              {group.name} <span className="font-normal text-muted">· {group.kindLabel}</span>
             </p>
             {group.totalText ? (
-              <p className="money text-sm tabular-nums text-slate-700 dark:text-slate-200">{group.totalText}</p>
+              <p className="money text-sm tabular-nums text-ink-2">{group.totalText}</p>
             ) : null}
           </div>
 
           {group.rows.length === 0 ? (
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-xs text-muted">
               Пусто — добавь, что здесь лежит, в настройках.
             </p>
           ) : (
@@ -86,16 +86,16 @@ export function BalancesForm({ sections }: { sections: readonly BalanceSection[]
                 return (
                   <li key={row.holdingId} className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-x-3 gap-y-0.5">
                     <label htmlFor={field} className="min-w-0">
-                      <span className="text-sm text-slate-800 dark:text-slate-100">
+                      <span className="text-sm text-ink">
                         {row.asset}
-                        {row.label ? <span className="text-slate-500 dark:text-slate-400"> · {row.label}</span> : null}
+                        {row.label ? <span className="text-muted"> · {row.label}</span> : null}
                         {row.saved ? (
                           <span className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 text-[11px] text-sky-800 dark:bg-sky-950 dark:text-sky-200">
                             {row.savedLabel}
                           </span>
                         ) : null}
                       </span>
-                      <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                      <span className="block truncate text-xs text-muted">
                         <span className="money">{row.valueText}</span> · {row.dateText}
                       </span>
                       {row.interestText ? (
@@ -112,8 +112,8 @@ export function BalancesForm({ sections }: { sections: readonly BalanceSection[]
                       defaultValue={row.amountInput}
                       placeholder="0"
                       aria-invalid={error ? true : undefined}
-                      className={`money w-full rounded-lg border bg-white px-3 py-2 text-right text-base tabular-nums text-slate-900 outline-none transition-colors focus:border-slate-900 sm:text-sm dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-300 ${
-                        error ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
+                      className={`money w-full rounded-xl border bg-surface px-3 py-2 text-right text-base tabular-nums text-ink outline-none transition-colors focus:border-accent sm:text-sm ${
+                        error ? 'border-red-500' : 'border-line-strong'
                       }`}
                     />
                     {error ? <p className="col-span-2 text-xs text-red-600 dark:text-red-400">{error}</p> : null}
@@ -139,11 +139,11 @@ export function BalancesForm({ sections }: { sections: readonly BalanceSection[]
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+          className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? 'Сохраняем…' : 'Сохранить всё'}
         </button>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-muted">
           Пустое поле пропускается, 0 — денег там больше нет.
         </p>
       </div>

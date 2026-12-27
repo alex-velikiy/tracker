@@ -7,7 +7,7 @@ import { TaskForm } from '@/app/tasks/task-form'
 import type { Sphere, Task } from '@/lib/types/domain'
 
 const textButtonClass =
-  'rounded-lg px-2 py-1 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+  'rounded-xl px-2 py-1 text-sm text-ink-2 transition-colors hover:bg-sunken'
 
 /** Короткая сводка весов — то, что нужно видеть, не открывая форму. */
 function summary(task: Task): string {
@@ -28,20 +28,20 @@ export function TaskCard({ task, spheres }: { task: Task; spheres: Sphere[] }) {
   const [isEditing, setIsEditing] = useState(false)
 
   return (
-    <li className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <li className="card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-50">
+          <p className="flex items-center gap-2 font-medium text-ink">
             {task.title}
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-normal text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-normal text-ink-2">
               {task.kind === 'daily' ? 'ежедневная' : 'разовое'}
             </span>
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-muted">
             {summary(task)}
           </p>
           {task.notes ? (
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-muted">
               {task.notes}
             </p>
           ) : null}
@@ -73,7 +73,7 @@ export function TaskCard({ task, spheres }: { task: Task; spheres: Sphere[] }) {
       </div>
 
       {isEditing ? (
-        <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <div className="mt-4 border-t border-line pt-4">
           <TaskForm
             action={updateTask}
             spheres={spheres}

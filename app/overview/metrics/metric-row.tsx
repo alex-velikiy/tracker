@@ -11,7 +11,7 @@ import type { Metric } from '@/lib/types/domain'
 import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
 const textButtonClass =
-  'rounded-lg px-2 py-1 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+  'rounded-xl px-2 py-1 text-sm text-ink-2 transition-colors hover:bg-sunken'
 
 function goalLabel(metric: Metric): string {
   const mode = goalMode(metric)
@@ -28,7 +28,7 @@ export function MetricRow({ metric }: { metric: Metric }) {
   const [isEditing, setIsEditing] = useState(false)
 
   return (
-    <li className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <li className="card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span
@@ -37,11 +37,11 @@ export function MetricRow({ metric }: { metric: Metric }) {
             className="sphere-bg size-3 shrink-0 rounded-full"
           />
           <div>
-            <p className="font-medium text-slate-900 dark:text-slate-50">
+            <p className="font-medium text-ink">
               {metric.name}
-              {metric.unit ? <span className="font-normal text-slate-500">, {metric.unit}</span> : null}
+              {metric.unit ? <span className="font-normal text-muted">, {metric.unit}</span> : null}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted">
               {goalLabel(metric)}
               {metric.source === 'whoop'
                 ? ' · из WHOOP'
@@ -75,7 +75,7 @@ export function MetricRow({ metric }: { metric: Metric }) {
       </div>
 
       {isEditing ? (
-        <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <div className="mt-4 border-t border-line pt-4">
           <MetricForm
             action={updateMetric}
             metric={metric}
@@ -97,7 +97,7 @@ export function AddMetric() {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="w-full rounded-xl border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-900"
+        className="w-full rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-2 transition-colors hover:border-line-strong hover:bg-sunken"
       >
         + Добавить показатель
       </button>
@@ -105,8 +105,8 @@ export function AddMetric() {
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-      <h2 className="mb-4 text-sm font-medium text-slate-900 dark:text-slate-100">Новый показатель</h2>
+    <div className="card p-4">
+      <h2 className="mb-4 font-semibold text-ink">Новый показатель</h2>
       <MetricForm
         action={createMetric}
         submitLabel="Создать"

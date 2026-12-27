@@ -25,8 +25,8 @@ export function PlanToday({
 
   if (dayRows.length === 0 && openSteps.length === 0) {
     return (
-      <section className="mt-8">
-        <p className="rounded-xl border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
+      <section className="card p-4">
+        <p className="text-sm text-ink-2">
           {hasGoals ? 'На сегодня в плане пусто. ' : 'Плана пока нет. '}
           <Link href="/plan" className="underline underline-offset-2">
             {hasGoals ? 'Добавить задачу' : 'Записать цели и шаги'}
@@ -37,10 +37,10 @@ export function PlanToday({
   }
 
   return (
-    <section className="mt-8">
+    <section className="card p-4">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">План на сегодня</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <h2 className="font-semibold text-ink">План на сегодня</h2>
+        <p className="text-xs text-muted">
           {count.total > 0 ? `${count.done} из ${count.total} · ` : ''}
           <Link href="/plan" className="underline underline-offset-2">
             весь план
@@ -64,7 +64,7 @@ export function PlanToday({
 
       {openSteps.length > 0 ? (
         <>
-          <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">Шаги этой недели</p>
+          <p className="mt-4 text-xs text-muted">Шаги этой недели</p>
           <ul className="mt-2 space-y-2">
             {openSteps.map((row) => (
               <PlanRow

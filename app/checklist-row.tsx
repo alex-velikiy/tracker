@@ -1,80 +1,66 @@
 'use client'
 
 import { useActionState, useOptimistic } from 'react'
-import { useFormStatus } from 'react-dom'
 
 import { clearDaily, markDaily } from '@/app/actions'
+import { Icon } from '@/components/icons'
 import { idleFormState } from '@/lib/actions/state'
+import type { DayMark } from '@/lib/home/week'
 import { pluralize } from '@/lib/format/plural'
 import { isMarked, type DayStatus } from '@/lib/scoring/day'
 import type { StreakInfo } from '@/lib/scoring/streak'
 import type { Sphere, Task } from '@/lib/types/domain'
 import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
-function ClearButton({ busy }: { busy: boolean }) {
-  const { pending } = useFormStatus()
+const MARK_TEXT: Record<DayMark['mark'], string> = {
+  full: 'сделано',
+  min: 'минимум',
+  rest: 'отдых',
+  missed: 'пропуск',
+  none: 'нет отметки',
+}
 
+/** Последняя неделя точками: видно ритм, а не только длину серии. */
+function WeekDots({ marks }: { marks: readonly DayMark[] }) {
   return (
-    <button
-      type="submit"
-      disabled={pending || busy}
-      className="rounded-lg px-2.5 py-2.5 text-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-    >
-      Снять
-    </button>
+    <span className="flex items-center gap-1" role="img" aria-label={`Последние дни: ${marks.map((day) => MARK_TEXT[day.mark]).join(', ')}`}>
+      {marks.map((day) => (
+        <span
+          key={day.date}
+          className={
+            day.mark === 'full'
+              ? 'sphere-bg size-2 rounded-full'
+              : day.mark === 'min'
+                ? 'sphere-bg size-2 rounded-full opacity-50'
+                : day.mark === 'rest'
+                  ? 'h-0.5 w-2 rounded-full bg-faint'
+                  : 'size-2 rounded-full border border-line-strong'
+          }
+        />
+      ))}
+    </span>
   )
 }
 
-function MarkButton({
-  label,
-  detail,
-  isActive,
-  tone,
-  busy,
-}: {
-  label: string
-  detail: string
-  isActive: boolean
-  tone: 'full' | 'min'
-  busy: boolean
-}) {
-  const { pending } = useFormStatus()
-
-  const activeStyles =
-    tone === 'full'
-      ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
-      : 'border-sky-600 bg-sky-600 text-white dark:border-sky-500 dark:bg-sky-500 dark:text-slate-950'
-
-  const idleStyles =
-    'border-slate-300 text-slate-700 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800'
-
-  return (
-    <button
-      type="submit"
-      disabled={pending || busy}
-      aria-pressed={isActive}
-      className={`flex-1 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors disabled:opacity-60 ${
-        isActive ? activeStyles : idleStyles
-      }`}
-    >
-      {label}
-      <span className="ml-1.5 text-xs font-normal opacity-80">{detail}</span>
-    </button>
-  )
-}
-
+/**
+ * Привычка одной строкой. Нажатие на строку — «сделал», ещё раз — снять.
+ * «Минимум» — отдельная заметная кнопка рядом, а не мелкая ссылка: в плохой
+ * день выбирают именно её (CLAUDE.md, 3.2).
+ */
 export function ChecklistRow({
   task,
   sphere,
   status,
   streak,
   rest,
+  marks,
 }: {
   task: Task
   sphere: Sphere | undefined
   status: DayStatus | undefined
   streak: StreakInfo
   rest: { limit: number; used: number; left: number }
+  marks: readonly DayMark[]
 }) {
   const [state, markAction, markPending] = useActionState(markDaily, idleFormState)
   const [clearState, clearAction, clearPending] = useActionState(clearDaily, idleFormState)
@@ -83,129 +69,110 @@ export function ChecklistRow({
   const [shown, setShown] = useOptimistic(status)
   const busy = markPending || clearPending
 
-  function mark(formData: FormData) {
+  function submit(formData: FormData) {
     const next = formData.get('status')
-    if (next === 'full' || next === 'min') setShown(next)
-    markAction(formData)
+    if (next === 'full' || next === 'min') {
+      setShown(next)
+      markAction(formData)
+    } else {
+      setShown(undefined)
+      clearAction(formData)
+    }
   }
 
-  function clear(formData: FormData) {
-    setShown(undefined)
-    clearAction(formData)
-  }
-
-  const isMissed = shown === 'missed'
-  // Вчера пропуск, сегодня ещё не отмечено — подсвечиваем карточку.
-  const atRisk = !isMarked(shown) && shown !== 'missed' && shown !== 'rest' && streak.missedInRow > 0
+  const isFull = shown === 'full'
+  const isMin = shown === 'min'
+  const marked = isMarked(shown)
   const isRest = shown === 'rest'
+  // Вчера пропуск, сегодня ещё не отмечено: подсказка строкой, без красной
+  // карточки — после плохой недели весь экран не должен кричать.
+  const atRisk = !marked && !isRest && shown !== 'missed' && streak.missedInRow > 0
+  const shownMarks = marks.map((day, index) =>
+    index === marks.length - 1
+      ? { ...day, mark: shown === undefined || shown === 'cleared' ? ('none' as const) : shown }
+      : day,
+  )
   const error =
-    state.status === 'error'
-      ? state.message
-      : clearState.status === 'error'
-        ? clearState.message
-        : undefined
+    state.status === 'error' ? state.message : clearState.status === 'error' ? clearState.message : undefined
 
   return (
-    <li
-      className={`rounded-xl border p-4 ${
-        atRisk
-          ? 'border-red-300 bg-red-50/40 dark:border-red-900 dark:bg-red-950/30'
-          : 'border-slate-200 dark:border-slate-800'
-      }`}
-    >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          style={sphereColorVars(sphere?.color ?? '#64748b')}
-          className="sphere-bg mt-1.5 size-2.5 shrink-0 rounded-full"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="font-medium text-slate-900 dark:text-slate-50">{task.title}</p>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {sphere?.name}
-            {task.notes ? ` · ${task.notes}` : ''}
-          </p>
-
-          {streak.streak > 0 || rest.limit > 0 ? (
-            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              {streak.streak > 0 ? (
-                <span className="text-slate-600 dark:text-slate-300">
-                  {pluralize(streak.streak, 'день', 'дня', 'дней')} подряд
-                </span>
-              ) : null}
-
-              {rest.limit > 0 ? (
-                <span
-                  className={
-                    rest.left === 0
-                      ? 'text-slate-400 dark:text-slate-500'
-                      : 'text-slate-500 dark:text-slate-400'
-                  }
-                >
-                  {rest.left === 0
-                    ? `rest-дни на неделе кончились (${rest.used} из ${rest.limit})`
-                    : `rest: осталось ${rest.left} из ${rest.limit}`}
-                </span>
-              ) : null}
-            </p>
-          ) : null}
-          {atRisk ? (
-            <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-              {streak.missedInRow === 1
-                ? `Вчера пропуск — сегодня не пропускай${task.xpMin !== null ? ', хватит и минимума' : ''}`
-                : `Пропусков подряд: ${streak.missedInRow}. Начни заново${task.xpMin !== null ? ' с минимума' : ''}`}
-            </p>
-          ) : null}
-        </div>
-
-        {isMissed ? (
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            пропуск {task.xpMiss}
-          </span>
-        ) : isRest ? (
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            rest-день
-          </span>
-        ) : null}
-      </div>
-
-      <div className="mt-3 flex gap-2">
-        <form action={mark} className="flex flex-1">
+    <li className="px-2 py-1" style={sphereColorVars(sphere?.color ?? '#64748b')}>
+      <div className="flex items-center gap-2">
+        <form action={submit} className="min-w-0 flex-1">
           <input type="hidden" name="taskId" value={task.id} />
-          <input type="hidden" name="status" value="full" />
-          <MarkButton
-            label="Сделал"
-            detail={`+${task.xpFull}`}
-            isActive={shown === 'full'}
-            tone="full"
-            busy={busy}
-          />
+          <input type="hidden" name="status" value={marked ? 'clear' : 'full'} />
+          <button
+            type="submit"
+            disabled={busy}
+            aria-pressed={marked}
+            aria-label={`${task.title}: ${isFull ? 'сделано, снять отметку' : isMin ? 'минимум, снять отметку' : 'отметить сделанным'}`}
+            className="flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-sunken"
+          >
+            <span
+              key={String(marked)}
+              className={`grid size-11 shrink-0 place-items-center rounded-full ${
+                isFull
+                  ? 'mark-pop sphere-bg text-white'
+                  : isMin
+                    ? 'mark-pop sphere-soft sphere-text'
+                    : 'border-2 border-line-strong text-transparent'
+              }`}
+            >
+              <Icon name="check" className="size-6" />
+            </span>
+
+            <span className="min-w-0 flex-1">
+              <span className={`block leading-snug font-semibold ${marked ? 'text-ink-2' : 'text-ink'}`}>{task.title}</span>
+              {task.notes ? <span className="mt-0.5 block truncate text-xs text-muted">{task.notes}</span> : null}
+              <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                <WeekDots marks={shownMarks} />
+                {streak.streak > 1 ? (
+                  <span className="flex items-center gap-1 tabular-nums">
+                    <Icon name="flame" className="size-3.5" />
+                    {pluralize(streak.streak, 'день', 'дня', 'дней')}
+                  </span>
+                ) : null}
+                {rest.limit > 0 && !marked && streak.missedInRow === 0 ? (
+                  <span>{rest.left > 0 ? `отдых: ещё ${rest.left}` : 'отдых на неделе уже был'}</span>
+                ) : null}
+              </span>
+              {atRisk ? (
+                <span className="mt-1 block text-xs font-medium text-warn">
+                  {streak.missedInRow === 1 ? 'Вчера не вышло. ' : 'Можно вернуться сегодня. '}
+                  {task.xpMin !== null ? 'Хватит и минимума' : 'Одного раза хватит'}
+                </span>
+              ) : null}
+            </span>
+          </button>
         </form>
 
-        {task.xpMin !== null ? (
-          <form action={mark} className="flex flex-1">
+        {isRest ? (
+          <span className="mr-2 shrink-0 text-xs text-muted">отдых</span>
+        ) : task.xpMin !== null && !isFull ? (
+          <form action={submit} className="shrink-0">
             <input type="hidden" name="taskId" value={task.id} />
-            <input type="hidden" name="status" value="min" />
-            <MarkButton
-              label="Минимум"
-              detail={`+${task.xpMin}`}
-              isActive={shown === 'min'}
-              tone="min"
-              busy={busy}
-            />
+            <input type="hidden" name="status" value={isMin ? 'clear' : 'min'} />
+            <button
+              type="submit"
+              disabled={busy}
+              aria-pressed={isMin}
+              aria-label={`${task.title}: минимум`}
+              className={`rounded-full px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+                isMin ? 'sphere-soft text-ink' : 'bg-sunken text-ink-2 hover:bg-line'
+              }`}
+            >
+              Минимум +{task.xpMin}
+            </button>
           </form>
-        ) : null}
-
-        {isMarked(shown) ? (
-          <form action={clear}>
-            <input type="hidden" name="taskId" value={task.id} />
-            <ClearButton busy={busy} />
-          </form>
-        ) : null}
+        ) : (
+          <span className={`mr-2 shrink-0 text-xs font-semibold tabular-nums ${isFull ? 'text-good' : 'text-muted'}`}>
+            +{task.xpFull}
+          </span>
+        )}
       </div>
 
       {error ? (
-        <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="px-3 pb-1 text-xs text-red-600 dark:text-red-400">
           {error}
         </p>
       ) : null}

@@ -18,7 +18,7 @@ export function ConsentForm({ authorizationId }: { authorizationId: string }) {
         name="decision"
         value="approve"
         disabled={pending}
-        className="w-full rounded-lg bg-slate-900 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-700 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+        className="w-full rounded-xl bg-accent px-4 py-3 text-sm font-medium text-on-accent transition-colors hover:bg-accent-strong disabled:opacity-60"
       >
         {pending ? 'Секунду…' : 'Разрешить'}
       </button>
@@ -27,7 +27,7 @@ export function ConsentForm({ authorizationId }: { authorizationId: string }) {
         name="decision"
         value="deny"
         disabled={pending}
-        className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+        className="w-full rounded-xl border border-line-strong px-4 py-3 text-sm text-ink-2 transition-colors hover:bg-sunken disabled:opacity-60"
       >
         Не разрешать
       </button>

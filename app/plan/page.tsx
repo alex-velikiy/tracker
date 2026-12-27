@@ -43,8 +43,8 @@ function weekLabel(monday: string, currentYear: string): string {
 function SectionTitle({ title, note }: { title: string; note?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">{title}</h2>
-      {note ? <p className="text-xs text-slate-500 dark:text-slate-400">{note}</p> : null}
+      <h2 className="font-semibold text-ink">{title}</h2>
+      {note ? <p className="text-xs text-muted">{note}</p> : null}
     </div>
   )
 }
@@ -109,12 +109,12 @@ export default async function PlanPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page">
       <Nav current="/plan" />
 
-      <div className="mt-8 space-y-2">
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">План</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+      <div className="mt-1 space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">План</h1>
+        <p className="text-sm text-muted">
           Цели, шаги на эту неделю и задачи на день. Несделанное не сгорает:
           оно само переходит на сегодня или на текущую неделю.
         </p>
@@ -137,7 +137,7 @@ export default async function PlanPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-muted">
             На сегодня задач нет. Одна-две конкретные — лучше, чем десять.
           </p>
         )}
@@ -151,7 +151,7 @@ export default async function PlanPage() {
         />
 
         {activeGoals.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-muted">
             Целей пока нет. Начни с двух-трёх главных: к чему идёшь в этом году.
           </p>
         ) : (
@@ -182,7 +182,7 @@ export default async function PlanPage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-muted">
                       На эту неделю шагов нет.
                     </p>
                   )}
@@ -202,7 +202,7 @@ export default async function PlanPage() {
 
         {looseSteps.length > 0 ? (
           <div className="space-y-2">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Шаги без цели</p>
+            <p className="text-xs text-muted">Шаги без цели</p>
             <ul className="space-y-2">
               {looseSteps.map((row) => (
                 <PlanRow key={row.item.id} item={row.item} carriedFrom={row.carriedFrom} compact />
@@ -221,7 +221,7 @@ export default async function PlanPage() {
 
           {upcoming.map((day) => (
             <div key={day.date} className="space-y-2">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted">
                 {formatLongDate(day.date, year)}, {weekdayOf(day.date)}
               </p>
               <ul className="space-y-2">
@@ -239,7 +239,7 @@ export default async function PlanPage() {
 
           {nextWeek.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted">
                 Следующая неделя, {weekLabel(nextMonday, year)}
               </p>
               <ul className="space-y-2">

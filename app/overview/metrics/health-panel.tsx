@@ -7,11 +7,11 @@ import type { HealthStatus } from '@/lib/db/health'
 import { HEALTH_METRICS } from '@/lib/health/catalog'
 
 const buttonClass =
-  'rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+  'rounded-xl border border-line-strong px-3 py-2 text-sm text-ink-2 transition-colors hover:bg-sunken disabled:opacity-60'
 const primaryClass =
-  'rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-700 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white'
+  'rounded-xl bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent-strong disabled:opacity-60'
 const codeClass =
-  'block w-full break-all rounded-lg bg-slate-100 px-3 py-2 font-mono text-xs text-slate-800 dark:bg-slate-900 dark:text-slate-100'
+  'block w-full break-all rounded-xl bg-sunken px-3 py-2 font-mono text-xs text-ink'
 
 function formatTime(iso: string, timezone: string): string {
   return new Intl.DateTimeFormat('ru-RU', {
@@ -28,11 +28,11 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 
   return (
     <div className="space-y-1">
-      <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="text-xs text-muted">{label}</p>
       <code className={codeClass}>{value}</code>
       <button
         type="button"
-        className="text-xs text-slate-600 underline underline-offset-2 dark:text-slate-300"
+        className="text-xs text-ink-2 underline underline-offset-2"
         onClick={() => {
           void navigator.clipboard.writeText(value).then(() => setCopied(true))
         }}
@@ -65,16 +65,16 @@ export function HealthPanel({
 
   return (
     <section className="mt-10">
-      <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">Apple Health</h2>
-      <div className="mt-3 space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+      <h2 className="font-semibold text-ink">Apple Health</h2>
+      <div className="card mt-3 space-y-3 p-4">
+        <p className="text-sm text-ink-2">
           Команда на iPhone раз в день присылает из Здоровья:{' '}
           {HEALTH_METRICS.map((metric) => metric.name.toLowerCase()).join(', ')}. Еду туда
           пишет Yazio. Каждое появится отдельным показателем, ненужное можно убрать в архив.
         </p>
 
         {status.hasToken && state.status !== 'created' ? (
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-ink-2">
             Ключ создан {status.createdAt ? formatTime(status.createdAt, timezone) : ''}.{' '}
             {status.lastUsedAt
               ? `Последние данные пришли ${formatTime(status.lastUsedAt, timezone)}.`
@@ -83,7 +83,7 @@ export function HealthPanel({
         ) : null}
 
         {state.status === 'created' ? (
-          <div className="space-y-3 rounded-lg bg-emerald-50 p-3 dark:bg-emerald-950">
+          <div className="space-y-3 rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950">
             <p className="text-sm text-emerald-900 dark:text-emerald-100">
               Ключ создан. Он показывается один раз: вставьте его в команду сейчас. Если
               потеряется, просто создайте новый.
@@ -111,7 +111,7 @@ export function HealthPanel({
           </button>
         </form>
         {status.hasToken ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-muted">
             Новый ключ отключает старый: команду на телефоне нужно будет обновить.
           </p>
         ) : null}

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { MetricCard } from '@/app/overview/metric-card'
 import { QuickEntry, type QuickEntryMetric } from '@/app/overview/quick-entry'
 import { ReadingRow } from '@/app/overview/reading-row'
+import { Icon } from '@/components/icons'
 import { Nav } from '@/components/nav'
 import { SphereBar } from '@/components/sphere-bar'
 import { addDaysToDate, currentDate } from '@/lib/dates/day'
@@ -35,8 +36,8 @@ const STREAK_WINDOW_DAYS = 200
 /** Сколько ждать WHOOP при открытии обзора. */
 const WHOOP_SYNC_TIMEOUT_MS = 6000
 
-const sectionTitle = 'text-sm font-medium text-slate-900 dark:text-slate-100'
-const linkClass = 'text-xs text-slate-500 underline underline-offset-2 dark:text-slate-400'
+const sectionTitle = 'font-semibold text-ink'
+const linkClass = 'text-xs text-muted underline underline-offset-2'
 
 /**
  * Обзор — всё по целям на одном экране: быстрый ввод замеров, показатели с
@@ -125,46 +126,42 @@ export default async function OverviewPage() {
     .sort((a, b) => b.streak - a.streak)[0]
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page page-wide">
       <Nav current="/overview" />
 
-      <section className="mt-6">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className={sectionTitle}>Быстрый ввод</h2>
-          <Link href="/overview/metrics" className={linkClass}>
-            Показатели и цели
-          </Link>
-        </div>
+      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Обзор</h1>
+        <Link href="/overview/metrics" className={linkClass}>
+          Настроить показатели
+        </Link>
+      </div>
 
-        {quickMetrics.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            Показателей пока нет.{' '}
-            <Link href="/overview/metrics" className="underline underline-offset-2">
-              Заведите первый
-            </Link>{' '}
-            — например, вес с целью к сроку или калории с дневной нормой.
-          </p>
-        ) : (
-          <div className="mt-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+      {activeMetrics.length === 0 ? (
+        <p className="card mt-5 px-4 py-8 text-center text-sm text-muted">
+          Показателей пока нет.{' '}
+          <Link href="/overview/metrics" className="font-medium text-accent underline underline-offset-2">
+            Заведи первый
+          </Link>
+          , например вес с целью к сроку или калории с дневной нормой.
+        </p>
+      ) : (
+        <ul className="mt-5 grid gap-4 lg:grid-cols-2 lg:items-start">
+          {activeMetrics.map((metric) => (
+            <MetricCard key={metric.id} metric={metric} values={valuesByMetric.get(metric.id) ?? []} today={today} />
+          ))}
+        </ul>
+      )}
+
+      {quickMetrics.length > 0 ? (
+        <details className="card mt-4 group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            Внести замеры
+            <Icon name="arrow" className="size-5 text-faint transition-transform group-open:rotate-90" />
+          </summary>
+          <div className="px-4 pb-4">
             <QuickEntry metrics={quickMetrics} today={today} />
           </div>
-        )}
-      </section>
-
-      {activeMetrics.length > 0 ? (
-        <section className="mt-8">
-          <h2 className={sectionTitle}>Цели и показатели</h2>
-          <ul className="mt-3 space-y-3">
-            {activeMetrics.map((metric) => (
-              <MetricCard
-                key={metric.id}
-                metric={metric}
-                values={valuesByMetric.get(metric.id) ?? []}
-                today={today}
-              />
-            ))}
-          </ul>
-        </section>
+        </details>
       ) : null}
 
       <section className="mt-8">
@@ -174,13 +171,13 @@ export default async function OverviewPage() {
             Все книги
           </Link>
         </div>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-muted">
           Прочитано в {year}: {finishedThisYear}
           {plannedCount > 0 ? ` · в планах: ${plannedCount}` : ''}
         </p>
 
         {reading.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <p className="card mt-3 px-4 py-6 text-center text-sm text-muted">
             Сейчас ничего не читается.{' '}
             <Link href="/overview/books" className="underline underline-offset-2">
               Добавить книгу
@@ -202,7 +199,7 @@ export default async function OverviewPage() {
             Чек-лист
           </Link>
         </div>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-muted">
           {dailyTasks.length > 0 ? `Сегодня отмечено ${markedCount} из ${dailyTasks.length}` : 'Ежедневных событий нет'}
           {` · ${todayXp > 0 ? '+' : ''}${todayXp} XP`}
           {bestStreak && bestStreak.streak > 1

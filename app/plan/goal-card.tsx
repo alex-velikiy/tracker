@@ -7,7 +7,7 @@ import { GoalForm, type MetricOption } from '@/app/plan/goal-form'
 import type { Goal } from '@/lib/types/domain'
 
 const textButtonClass =
-  'rounded-lg px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+  'rounded-xl px-2 py-1 text-xs text-muted transition-colors hover:bg-sunken hover:text-ink-2'
 
 /**
  * Карточка цели: зачем, срок, прогресс по показателю и шаги этой недели.
@@ -32,21 +32,21 @@ export function GoalCard({
   const done = goal.doneOn !== null
 
   return (
-    <li className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <li className="card p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p
             className={`font-medium ${
-              done ? 'text-slate-400 line-through dark:text-slate-500' : 'text-slate-900 dark:text-slate-50'
+              done ? 'text-faint line-through' : 'text-ink'
             }`}
           >
             {goal.title}
           </p>
           {goal.why ? (
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{goal.why}</p>
+            <p className="mt-0.5 text-sm text-muted">{goal.why}</p>
           ) : null}
           {deadline || progress ? (
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-xs text-ink-2">
               {[progress, deadline].filter(Boolean).join(' · ')}
             </p>
           ) : null}
@@ -66,7 +66,7 @@ export function GoalCard({
       </div>
 
       {progressPercent !== null ? (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken">
           <div
             className="h-full rounded-full bg-emerald-500"
             style={{ width: `${Math.round(progressPercent)}%` }}
@@ -75,7 +75,7 @@ export function GoalCard({
       ) : null}
 
       {isEditing ? (
-        <div className="mt-3 space-y-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+        <div className="mt-3 space-y-3 border-t border-line pt-3">
           <GoalForm
             action={updateGoal}
             goal={goal}
@@ -106,7 +106,7 @@ export function AddGoal({ metrics }: { metrics: readonly MetricOption[] }) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="w-full rounded-xl border border-dashed border-slate-300 px-4 py-2.5 text-left text-sm text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-900"
+        className="w-full rounded-xl border border-dashed border-line-strong px-4 py-2.5 text-left text-sm text-ink-2 transition-colors hover:border-line-strong hover:bg-sunken"
       >
         + Цель
       </button>
@@ -114,8 +114,8 @@ export function AddGoal({ metrics }: { metrics: readonly MetricOption[] }) {
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-      <h3 className="mb-4 text-sm font-medium text-slate-900 dark:text-slate-100">Новая цель</h3>
+    <div className="card p-4">
+      <h3 className="mb-4 text-sm font-medium text-ink">Новая цель</h3>
       <GoalForm
         action={createGoal}
         metrics={metrics}

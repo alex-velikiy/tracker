@@ -66,10 +66,10 @@ function formatLeft(ms: number): string {
 }
 
 const buttonClass =
-  'rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800'
+  'rounded-xl bg-white/15 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/25 disabled:opacity-60'
 
 const primaryClass =
-  'rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400'
+  'rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#1b3fb8] transition-colors hover:bg-white/90 disabled:opacity-60'
 
 export function StartTimer({ itemId }: { itemId: string }) {
   const [timer, setTimer] = useState<Saved | null>(null)
@@ -155,7 +155,7 @@ export function StartTimer({ itemId }: { itemId: string }) {
 
   const errorLine =
     state.status === 'error' ? (
-      <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+      <p role="alert" className="text-sm font-medium text-white">
         Не получилось отметить: {state.message}
       </p>
     ) : null
@@ -164,10 +164,10 @@ export function StartTimer({ itemId }: { itemId: string }) {
     return (
       <div className="flex flex-wrap items-center gap-3">
         {doneForm}
-        <p className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
+        <p className="text-2xl font-bold tabular-nums text-white">
           {formatLeft(timer.endsAt - now)}
         </p>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-white/80">
           {isLong ? 'по окончании задача отметится сама' : 'просто начни, остальное потом'}
         </p>
         <button type="button" onClick={stop} className={buttonClass}>
@@ -182,7 +182,7 @@ export function StartTimer({ itemId }: { itemId: string }) {
       <div className="space-y-2">
         {doneForm}
         {state.status === 'success' ? (
-          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+          <p className="text-sm font-medium text-white">
             Время вышло — задача отмечена.
           </p>
         ) : state.status === 'error' ? (
@@ -198,7 +198,7 @@ export function StartTimer({ itemId }: { itemId: string }) {
             </button>
           </>
         ) : (
-          <p className="text-sm text-slate-600 dark:text-slate-300">Время вышло — отмечаю задачу…</p>
+          <p className="text-sm text-white/90">Время вышло — отмечаю задачу…</p>
         )}
       </div>
     )
@@ -208,7 +208,7 @@ export function StartTimer({ itemId }: { itemId: string }) {
     <div className="space-y-2">
       {doneForm}
       {shortFinished ? (
-        <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+        <p className="text-sm font-medium text-white">
           2 минуты есть — старт засчитан. Продолжишь?
         </p>
       ) : null}
@@ -224,7 +224,7 @@ export function StartTimer({ itemId }: { itemId: string }) {
               Старт · 2 мин
             </button>
             <button type="button" onClick={() => start(60)} className={buttonClass}>
-              Час работы
+              1 час
             </button>
           </>
         )}

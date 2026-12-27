@@ -42,7 +42,7 @@ export function ProgramForm({ text }: { text: string }) {
         spellCheck={false}
         aria-label="Программа тренировок"
       />
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-muted">
         Строка дня — день недели и название: «Пн — Верх тела». Строка упражнения —
         «Название: подходы × цель | заметка». Без подходов («Прогулка: 30 мин») — один
         подход. Дни без строки — отдых.

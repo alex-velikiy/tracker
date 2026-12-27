@@ -31,7 +31,7 @@ export function HideMoney() {
       type="button"
       onClick={toggle}
       aria-pressed={hidden}
-      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+      className="rounded-xl border border-line-strong px-3 py-1.5 text-xs text-ink-2 transition-colors hover:bg-sunken"
     >
       {hidden ? 'Показать суммы' : 'Скрыть суммы'}
     </button>

@@ -27,15 +27,15 @@ export default async function BooksPage() {
   const books = await listBooks()
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page">
       <Nav current="/overview" />
 
-      <div className="mt-8 space-y-2">
-        <Link href="/overview" className="text-xs text-slate-500 underline underline-offset-2 dark:text-slate-400">
+      <div className="mt-1 space-y-2">
+        <Link href="/overview" className="text-xs text-muted underline underline-offset-2">
           ← Обзор
         </Link>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Книги</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Книги</h1>
+        <p className="text-sm text-muted">
           Что читаешь сейчас и что прочитал. Страницу, на которой остановился,
           удобно отмечать прямо на обзоре.
         </p>
@@ -46,7 +46,7 @@ export default async function BooksPage() {
       </div>
 
       {books.length === 0 ? (
-        <p className="mt-6 rounded-xl border border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <p className="card mt-6 px-4 py-8 text-center text-sm text-muted">
           Книг пока нет.
         </p>
       ) : (
@@ -58,7 +58,7 @@ export default async function BooksPage() {
           if (group.length === 0) return null
           return (
             <section key={status} className="mt-8">
-              <h2 className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              <h2 className="text-sm font-medium text-muted">
                 {BOOK_STATUS_LABELS[status]} · {group.length}
               </h2>
               <ul className="mt-3 space-y-2">

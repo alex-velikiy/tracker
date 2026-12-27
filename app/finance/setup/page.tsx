@@ -51,16 +51,16 @@ export default async function FinanceSetupPage({ searchParams }: { searchParams:
   const nameById = new Map(accounts.map((account) => [account.id, account.name]))
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page">
       <Nav current={section === 'crypto' ? '/finance/crypto' : '/finance'} />
       {section === 'crypto' ? <AssetHints /> : null}
 
       <div className="mt-8 space-y-2">
-        <Link href={text.backHref} className="text-xs text-slate-500 underline underline-offset-2 dark:text-slate-400">
+        <Link href={text.backHref} className="text-xs text-muted underline underline-offset-2">
           {text.back}
         </Link>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">{text.title}</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{text.intro}</p>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">{text.title}</h1>
+        <p className="text-sm text-muted">{text.intro}</p>
         <SafetyNote />
       </div>
 
@@ -69,7 +69,7 @@ export default async function FinanceSetupPage({ searchParams }: { searchParams:
       </div>
 
       {active.length === 0 ? (
-        <p className="mt-6 rounded-xl border border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <p className="card mt-6 px-4 py-8 text-center text-sm text-muted">
           {text.empty}
         </p>
       ) : (
@@ -87,15 +87,15 @@ export default async function FinanceSetupPage({ searchParams }: { searchParams:
 
       {archivedAccounts.length + archivedHoldings.length > 0 ? (
         <details className="mt-8">
-          <summary className="cursor-pointer text-sm text-slate-500 dark:text-slate-400">
+          <summary className="cursor-pointer text-sm text-muted">
             Архив · {archivedAccounts.length + archivedHoldings.length}
           </summary>
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-muted">
             В итог не входит, но история по месяцам до дня архивации сохраняется.
           </p>
           <ul className="mt-2 space-y-1">
             {archivedAccounts.map((account) => (
-              <li key={account.id} className="flex items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <li key={account.id} className="flex items-center justify-between gap-2 text-sm text-ink-2">
                 <span>
                   {account.name} · {ACCOUNT_KIND_LABELS[account.kind]}
                 </span>
@@ -103,7 +103,7 @@ export default async function FinanceSetupPage({ searchParams }: { searchParams:
               </li>
             ))}
             {archivedHoldings.map((holding) => (
-              <li key={holding.id} className="flex items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <li key={holding.id} className="flex items-center justify-between gap-2 text-sm text-ink-2">
                 <span>
                   {holding.asset}
                   {holding.label ? ` · ${holding.label}` : ''} — {nameById.get(holding.accountId)}

@@ -26,39 +26,39 @@ export async function ClaudePanel({ timezone }: { timezone: string }) {
 
   return (
     <section className="mt-10">
-      <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">Claude</h2>
-      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <h2 className="font-semibold text-ink">Claude</h2>
+      <p className="mt-1 text-xs text-muted">
         Рассказываете день в чате, а Claude сам отмечает привычки, замеры, суммы и план.
       </p>
 
-      <div className="mt-4 space-y-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+      <div className="card mt-4 space-y-4 p-4">
         {clientIds.length > 0 ? (
           <>
-            <p className="text-sm text-slate-700 dark:text-slate-200">Подключён.</p>
+            <p className="text-sm text-ink-2">Подключён.</p>
             <ClaudeDisconnect clientIds={clientIds} />
           </>
         ) : (
           <div className="space-y-2">
-            <p className="text-sm text-slate-700 dark:text-slate-200">
+            <p className="text-sm text-ink-2">
               {grants.error ? 'Не удалось проверить подключение, обновите страницу.' : 'Не подключён.'} Адрес для Claude:
             </p>
-            <code className="block w-full break-all rounded-lg bg-slate-100 px-3 py-2 font-mono text-xs text-slate-800 select-all dark:bg-slate-900 dark:text-slate-100">
+            <code className="block w-full break-all rounded-xl bg-sunken px-3 py-2 font-mono text-xs text-ink select-all">
               {origin}/api/mcp
             </code>
           </div>
         )}
 
         <div>
-          <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">Записано из чата</h3>
+          <h3 className="text-sm font-medium text-ink">Записано из чата</h3>
           {log === null ? (
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Список не загрузился, обновите страницу.</p>
+            <p className="mt-2 text-xs text-muted">Список не загрузился, обновите страницу.</p>
           ) : log.length === 0 ? (
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Пока ничего.</p>
+            <p className="mt-2 text-xs text-muted">Пока ничего.</p>
           ) : (
             <ul className="mt-2 space-y-2">
               {log.map((row) => (
-                <li key={row.id} className="text-sm text-slate-700 dark:text-slate-200">
-                  <span className="mr-2 text-xs text-slate-500 dark:text-slate-400">
+                <li key={row.id} className="text-sm text-ink-2">
+                  <span className="mr-2 text-xs text-muted">
                     {time.format(new Date(row.createdAt))}
                   </span>
                   <span className={row.summary.startsWith('Сумма.') ? 'money' : undefined}>{row.summary}</span>

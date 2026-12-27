@@ -27,21 +27,21 @@ export default async function TasksPage() {
   const sphereById = new Map(spheres.map((sphere) => [sphere.id, sphere]))
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-8">
+    <main className="page">
       <Nav current="/tasks" />
 
-      <div className="mt-8 space-y-2">
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">
+      <div className="mt-1 space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">
           События
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-muted">
           То, что начисляет и списывает XP. Веса — гипотеза: первые две недели их
           придётся править, и это нормально.
         </p>
       </div>
 
       {activeSpheres.length === 0 ? (
-        <p className="mt-6 rounded-xl border border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <p className="card mt-6 px-4 py-8 text-center text-sm text-muted">
           Сначала нужна хотя бы одна сфера —{' '}
           <Link href="/spheres" className="underline underline-offset-2">
             создайте её
@@ -55,7 +55,7 @@ export default async function TasksPage() {
 
             return (
               <section key={sphere.id} className="space-y-3">
-                <h2 className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-slate-100">
+                <h2 className="flex items-center gap-2 text-sm font-medium text-ink">
                   <span
                     aria-hidden
                     style={sphereColorVars(sphere.color)}
@@ -65,7 +65,7 @@ export default async function TasksPage() {
                 </h2>
 
                 {sphereTasks.length === 0 ? (
-                  <p className="rounded-xl border border-slate-200 px-4 py-5 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <p className="card px-4 py-5 text-center text-sm text-muted">
                     Событий пока нет
                   </p>
                 ) : (
@@ -89,16 +89,16 @@ export default async function TasksPage() {
 
       {archivedTasks.length > 0 ? (
         <section className="mt-10">
-          <h2 className="text-sm font-medium text-slate-500 dark:text-slate-400">
+          <h2 className="text-sm font-medium text-muted">
             Архив
           </h2>
           <ul className="mt-3 space-y-2">
             {archivedTasks.map((task) => (
               <li
                 key={task.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800"
+                className="card flex items-center justify-between gap-3 px-4 py-3"
               >
-                <span className="text-sm text-slate-500 dark:text-slate-400">
+                <span className="text-sm text-muted">
                   {task.title}
                   <span className="ml-2 text-xs">
                     {sphereById.get(task.sphereId)?.name}
@@ -109,7 +109,7 @@ export default async function TasksPage() {
                   <input type="hidden" name="id" value={task.id} />
                   <button
                     type="submit"
-                    className="rounded-lg px-2 py-1 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                    className="rounded-xl px-2 py-1 text-sm text-ink-2 transition-colors hover:bg-sunken"
                   >
                     Вернуть
                   </button>

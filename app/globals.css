@@ -1,27 +1,156 @@
 @import "tailwindcss";
 
+/*
+ * Цвета системы. Компоненты называют роль («поверхность», «приглушённый
+ * текст»), а не оттенок: тему выбирает эта таблица, поэтому dark:-пары в
+ * разметке для нейтральных цветов не нужны.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
+  --bg: #eff2f6;
+  --surface: #ffffff;
+  --sunken: #f3f5f9;
+  --ink: #131a26;
+  --ink-2: #414c5f;
+  --muted: #647087;
+  --faint: #8d98ab;
+  --line: #e3e8ef;
+  --line-strong: #ccd4e0;
+  --accent: #2450e0;
+  --accent-strong: #1b3fb8;
+  --accent-soft: #e6ecff;
+  --on-accent: #ffffff;
+  --focus: #2450e0;
+  --good: #0c8a55;
+  --good-strong: #0a7447;
+  --good-soft: #dcf5e8;
+  --low: #0a78b5;
+  --low-soft: #dcf0fb;
+  --warn: #a45508;
+  --warn-soft: #fdf0dc;
+  --card-shadow: 0 1px 2px rgb(19 26 38 / 0.05), 0 6px 20px -8px rgb(19 26 38 / 0.10);
+  --card-line: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #0b0e14;
+    --surface: #151a23;
+    --sunken: #1d2430;
+    --ink: #eef2f8;
+    --ink-2: #c3ccda;
+    --muted: #94a0b4;
+    --faint: #717d92;
+    --line: #262e3b;
+    --line-strong: #3a4557;
+    --accent: #8ba6ff;
+    --accent-strong: #a9bdff;
+    --accent-soft: #1d2745;
+    --on-accent: #0b1020;
+  --focus: #263e9c;
+    --good: #35c587;
+    --good-strong: #56d69c;
+    --good-soft: #12301f;
+    --low: #4db8ee;
+    --low-soft: #0f2a3a;
+    --warn: #f2b366;
+    --warn-soft: #33240f;
+    --card-shadow: none;
+    --card-line: #202735;
   }
 }
 
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-focus: var(--focus);
+  --color-good: var(--good);
+  --color-good-strong: var(--good-strong);
+  --color-good-soft: var(--good-soft);
+  --color-low: var(--low);
+  --color-low-soft: var(--low-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --font-sans: var(--font-app);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  /* Страница под меню: внизу место под панель телефона, на компьютере слева — меню. */
+  .page {
+    width: 100%;
+    max-width: 44rem;
+    margin-inline: auto;
+    padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(6.5rem + env(safe-area-inset-bottom));
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--card-line);
+    border-radius: 1.25rem;
+    box-shadow: var(--card-shadow);
+  }
+
+  /* Карточка в карточке — спокойная вставка, а не ещё одна тень. */
+  .card .card {
+    background: var(--sunken);
+    border-color: transparent;
+    border-radius: 0.875rem;
+    box-shadow: none;
+  }
+}
+
+@media (width >= 64rem) {
+  .page {
+    max-width: calc(46rem + 15rem);
+    padding: 2.25rem 1.5rem 3rem calc(15rem + 1.5rem);
+  }
+
+  .page-wide {
+    max-width: calc(66rem + 15rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Отметка привычки: короткий отклик под пальцем, без звуков и конфетти. */
+@keyframes mark-pop {
+  0% { transform: scale(0.82); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.mark-pop {
+  animation: mark-pop 260ms ease-out;
 }
 
 /*
@@ -40,6 +169,10 @@ body {
   color: var(--sphere-light);
 }
 
+.sphere-soft {
+  background-color: color-mix(in srgb, var(--sphere-light) 16%, transparent);
+}
+
 @media (prefers-color-scheme: dark) {
   .sphere-bg {
     background-color: var(--sphere-dark);
@@ -48,22 +181,28 @@ body {
   .sphere-text {
     color: var(--sphere-dark);
   }
+
+  .sphere-soft {
+    background-color: color-mix(in srgb, var(--sphere-dark) 24%, transparent);
+  }
 }
 
 /* Хром графика: сетка и оси на тон тише поверхности, данные громче всего. */
 .viz {
-  --viz-grid: #e2e8f0;
-  --viz-axis: #cbd5e1;
-  --viz-ink: #64748b;
-  --viz-surface: #ffffff;
+  --viz-grid: var(--line);
+  --viz-axis: var(--line-strong);
+  --viz-ink: var(--muted);
+  --viz-surface: var(--surface);
+}
+
+/* Цвет линии — у каждой карточки свой, поэтому берётся из её переменных. */
+.viz-metric {
+  --metric: var(--sphere-light);
 }
 
 @media (prefers-color-scheme: dark) {
-  .viz {
-    --viz-grid: #1e293b;
-    --viz-axis: #334155;
-    --viz-ink: #94a3b8;
-    --viz-surface: #0a0a0a;
+  .viz-metric {
+    --metric: var(--sphere-dark);
   }
 }
 

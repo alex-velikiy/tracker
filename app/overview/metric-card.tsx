@@ -5,6 +5,7 @@ import { formatNumber, formatSigned, formatWithUnit } from '@/lib/format/number'
 import {
   buildMetricSeries,
   chartWindow,
+  goalMode,
   summarizeMetric,
   type DatedValue,
 } from '@/lib/metrics/summary'
@@ -13,6 +14,8 @@ import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
 /** Сколько дней истории максимум показывает мини-график. */
 const CHART_MAX_DAYS = 120
+/** Дневная норма скачет: за месяц ритм виден, за четыре — каша. */
+const NORM_CHART_DAYS = 30
 
 function daysWord(count: number): string {
   const mod10 = count % 10
@@ -36,7 +39,7 @@ export function MetricCard({
   today: IsoDate
 }) {
   const summary = summarizeMetric({ goal: metric, values, today })
-  const window = chartWindow({ goal: metric, values, today, maxDays: CHART_MAX_DAYS })
+  const window = chartWindow({ goal: metric, values, today, maxDays: goalMode(metric) === 'norm' ? NORM_CHART_DAYS : CHART_MAX_DAYS })
   const points = buildMetricSeries({ goal: metric, values, ...window })
   const year = today.slice(0, 4)
   const unit = metric.unit
@@ -45,9 +48,9 @@ export function MetricCard({
     summary.mode === 'norm' ? summary.average7 : (summary.latest?.value ?? null)
 
   return (
-    <li className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <li className="card p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-900 dark:text-slate-50">
+        <p className="flex min-w-0 items-center gap-2 font-semibold text-ink">
           <span
             aria-hidden
             style={sphereColorVars(metric.color)}
@@ -56,28 +59,28 @@ export function MetricCard({
           <span className="truncate">{metric.name}</span>
         </p>
         {summary.mode === 'trend' && metric.targetValue !== null && metric.targetDate !== null ? (
-          <p className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+          <p className="shrink-0 text-xs text-muted">
             цель {formatWithUnit(metric.targetValue, unit)} к {formatLongDate(metric.targetDate, year)}
           </p>
         ) : summary.mode === 'norm' && metric.targetValue !== null ? (
-          <p className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+          <p className="shrink-0 text-xs text-muted">
             норма {metric.higherIsBetter ? 'от' : 'до'} {formatWithUnit(metric.targetValue, unit)} в день
           </p>
         ) : null}
       </div>
 
       {headline === null ? (
-        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-          Замеров пока нет — первое значение вносится в быстром вводе выше.
+        <p className="mt-3 text-sm text-muted">
+          Замеров пока нет — первое значение вносится в замерах ниже.
         </p>
       ) : (
         <>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
+            <p className="text-3xl font-bold tabular-nums text-ink">
               {formatNumber(headline)}
-              {unit ? <span className="ml-1 text-base font-normal text-slate-500">{unit}</span> : null}
+              {unit ? <span className="ml-1 text-base font-normal text-muted">{unit}</span> : null}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted">
               {summary.mode === 'norm'
                 ? `среднее за 7 дней · заполнено ${summary.filled7} из 7`
                 : summary.latest && summary.latest.date !== today
@@ -91,13 +94,13 @@ export function MetricCard({
 
           {summary.mode === 'trend' && summary.progressPercent !== null ? (
             <div className="mt-3 space-y-1.5">
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div className="h-2 overflow-hidden rounded-full bg-sunken">
                 <div
                   className="sphere-bg h-full rounded-full"
                   style={{ width: `${summary.progressPercent}%`, ...sphereColorVars(metric.color) }}
                 />
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted">
                 Пройдено {Math.round(summary.progressPercent)}%
                 {summary.remaining !== null && summary.remaining !== 0
                   ? ` · осталось ${formatWithUnit(Math.abs(summary.remaining), unit)}`
@@ -107,7 +110,7 @@ export function MetricCard({
                   : ''}
               </p>
               {summary.planToday !== null && summary.aheadBy !== null ? (
-                <p className="text-xs text-slate-600 dark:text-slate-300">
+                <p className="text-xs text-ink-2">
                   По плану сейчас {formatWithUnit(summary.planToday, unit)}
                   {Math.abs(summary.aheadBy) < 0.05
                     ? ' — ровно по графику.'
@@ -120,7 +123,7 @@ export function MetricCard({
           ) : null}
 
           {summary.mode === 'norm' && summary.normHits7 !== null ? (
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+            <p className="mt-2 text-xs text-ink-2">
               Норма выполнена в {summary.normHits7} из 7 последних дней
               {summary.latest?.date === today
                 ? ` · сегодня ${formatWithUnit(summary.latest.value, unit)}`

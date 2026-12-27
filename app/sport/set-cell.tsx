@@ -48,7 +48,7 @@ export function SetCell({
       <input type="hidden" name="date" value={date} />
       <input type="hidden" name="setNo" value={setNo} />
       <input type="hidden" name="done" value={nextDone} />
-      <span className="text-[10px] text-slate-400 dark:text-slate-500">{setNo}</span>
+      <span className="text-[10px] text-faint">{setNo}</span>
       <input
         name="value"
         inputMode="decimal"
@@ -57,9 +57,9 @@ export function SetCell({
         placeholder={placeholder}
         aria-label={`Подход ${setNo}: сколько сделал`}
         onChange={(event) => setInput(event.target.value)}
-        className="w-14 rounded-md border border-slate-300 bg-white px-1 py-1.5 text-center text-base text-slate-900 outline-none placeholder:text-slate-300 focus:border-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-600 dark:focus:border-slate-300"
+        className="w-14 rounded-md border border-line-strong bg-surface px-1 py-1.5 text-center text-base text-ink outline-none placeholder:text-faint focus:border-accent"
       />
-      <label className="flex items-center gap-0.5 text-[10px] text-slate-400 dark:text-slate-500">
+      <label className="flex items-center gap-0.5 text-[10px] text-faint">
         <input
           name="weight"
           inputMode="decimal"
@@ -68,7 +68,7 @@ export function SetCell({
           placeholder="–"
           aria-label={`Подход ${setNo}: вес в кг`}
           onChange={(event) => setWeightInput(event.target.value)}
-          className="w-12 rounded border border-slate-200 bg-white px-0.5 py-1 text-center text-base text-slate-700 outline-none placeholder:text-slate-300 focus:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-600 dark:focus:border-slate-300"
+          className="w-12 rounded border border-line bg-surface px-0.5 py-1 text-center text-base text-ink-2 outline-none placeholder:text-faint focus:border-accent"
         />
         кг
       </label>
@@ -79,8 +79,8 @@ export function SetCell({
         aria-label={done ? `Подход ${setNo}: снять отметку` : `Подход ${setNo}: отметить`}
         className={`flex size-8 items-center justify-center rounded-lg border text-sm transition-colors disabled:opacity-60 ${
           done
-            ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950'
-            : 'border-slate-300 text-transparent hover:border-emerald-500 hover:text-emerald-500 dark:border-slate-600'
+            ? 'border-good bg-good text-on-accent'
+            : 'border-line-strong text-transparent hover:border-emerald-500 hover:text-emerald-500'
         }`}
       >
         ✓

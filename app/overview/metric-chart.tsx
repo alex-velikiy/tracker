@@ -12,7 +12,7 @@ import {
 
 import { formatNumber } from '@/lib/format/number'
 import type { MetricPoint } from '@/lib/metrics/summary'
-import { darkVariant, isSafeColor } from '@/lib/ui/sphere-colors'
+import { sphereColorVars } from '@/lib/ui/sphere-colors'
 
 const SHORT_MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
 
@@ -39,18 +39,18 @@ function ChartTooltip({
   const suffix = unit ? ` ${unit}` : ''
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <p className="font-medium text-slate-900 dark:text-slate-100">{label ? shortDate(label) : ''}</p>
+    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-xs shadow-sm">
+      <p className="font-medium text-ink">{label ? shortDate(label) : ''}</p>
       {typeof value === 'number' ? (
-        <p className="mt-1 tabular-nums text-slate-900 dark:text-slate-100">
+        <p className="mt-1 tabular-nums text-ink">
           {formatNumber(value)}
           {suffix}
         </p>
       ) : (
-        <p className="mt-1 text-slate-500 dark:text-slate-400">замера нет</p>
+        <p className="mt-1 text-muted">замера нет</p>
       )}
       {typeof plan === 'number' ? (
-        <p className="tabular-nums text-slate-500 dark:text-slate-400">
+        <p className="tabular-nums text-muted">
           план {formatNumber(plan)}
           {suffix}
         </p>
@@ -75,16 +75,13 @@ export function MetricChart({
   unit: string
   hasPlan: boolean
 }) {
-  const safe = isSafeColor(color) ? color : '#2a78d6'
-  const style = `.viz-metric{--metric:${safe}}@media (prefers-color-scheme:dark){.viz-metric{--metric:${darkVariant(safe)}}}`
   const hasValues = points.some((point) => point.value !== null)
 
   return (
-    <div className="viz viz-metric">
-      <style>{style}</style>
+    <div className="viz viz-metric" style={sphereColorVars(color)}>
       <div className="h-36 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={[...points]} margin={{ top: 6, right: 6, bottom: 0, left: -20 }}>
+          <LineChart data={[...points]} margin={{ top: 6, right: 6, bottom: 0, left: -6 }}>
             <CartesianGrid stroke="var(--viz-grid)" strokeWidth={1} vertical={false} />
             <XAxis
               dataKey="date"
@@ -121,7 +118,7 @@ export function MetricChart({
             ) : null}
             {hasValues ? (
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="value"
                 stroke="var(--metric)"
                 strokeWidth={2}

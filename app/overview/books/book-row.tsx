@@ -8,7 +8,7 @@ import { formatLongDate } from '@/lib/format/date'
 import type { Book, BookStatus } from '@/lib/types/domain'
 
 const textButtonClass =
-  'rounded-lg px-2 py-1 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+  'rounded-xl px-2 py-1 text-sm text-ink-2 transition-colors hover:bg-sunken'
 
 /** Быстрые переходы между статусами, без открытия формы. */
 const NEXT_STATUSES: Record<BookStatus, readonly { status: BookStatus; label: string }[]> = {
@@ -36,16 +36,16 @@ export function BookRow({ book }: { book: Book }) {
   const meta = bookMeta(book)
 
   return (
-    <li className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+    <li className="card p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm">
-            <span className="font-medium text-slate-900 dark:text-slate-50">{book.title}</span>
+            <span className="font-medium text-ink">{book.title}</span>
             {book.author ? (
-              <span className="text-slate-500 dark:text-slate-400"> · {book.author}</span>
+              <span className="text-muted"> · {book.author}</span>
             ) : null}
           </p>
-          {meta ? <p className="text-xs text-slate-500 dark:text-slate-400">{meta}</p> : null}
+          {meta ? <p className="text-xs text-muted">{meta}</p> : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
@@ -65,7 +65,7 @@ export function BookRow({ book }: { book: Book }) {
       </div>
 
       {isEditing ? (
-        <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+        <div className="mt-3 border-t border-line pt-3">
           <BookForm
             action={updateBook}
             book={book}
@@ -87,7 +87,7 @@ export function AddBook() {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="w-full rounded-xl border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-900"
+        className="w-full rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-2 transition-colors hover:border-line-strong hover:bg-sunken"
       >
         + Добавить книгу
       </button>
@@ -95,8 +95,8 @@ export function AddBook() {
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-      <h2 className="mb-4 text-sm font-medium text-slate-900 dark:text-slate-100">Новая книга</h2>
+    <div className="card p-4">
+      <h2 className="mb-4 font-semibold text-ink">Новая книга</h2>
       <BookForm
         action={createBook}
         submitLabel="Добавить"

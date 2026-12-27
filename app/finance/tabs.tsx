@@ -11,7 +11,7 @@ const TABS = [
 export function FinanceTabs({ current }: { current: (typeof TABS)[number]['href'] }) {
   return (
     <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-      <nav className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-900">
+      <nav className="flex gap-1 rounded-xl bg-sunken p-1">
         {TABS.map((tab) => {
           const active = tab.href === current
           return (
@@ -21,8 +21,8 @@ export function FinanceTabs({ current }: { current: (typeof TABS)[number]['href'
               aria-current={active ? 'page' : undefined}
               className={
                 active
-                  ? 'rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-50'
-                  : 'rounded-md px-3 py-1.5 text-sm text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
+                  ? 'rounded-md bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm'
+                  : 'rounded-md px-3 py-1.5 text-sm text-ink-2 hover:text-ink'
               }
             >
               {tab.label}

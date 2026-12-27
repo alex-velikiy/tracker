@@ -38,10 +38,10 @@ export function QuickEntry({
           const name = `${QUICK_ENTRY_PREFIX}${metric.id}`
           return (
             <label key={metric.id} className="space-y-1">
-              <span className="block truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+              <span className="block truncate text-xs font-medium text-ink-2">
                 {metric.name}
                 {metric.unit ? (
-                  <span className="font-normal text-slate-500 dark:text-slate-400">, {metric.unit}</span>
+                  <span className="font-normal text-muted">, {metric.unit}</span>
                 ) : null}
               </span>
               <TextInput
@@ -62,13 +62,13 @@ export function QuickEntry({
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1">
-          <span className="block text-xs font-medium text-slate-700 dark:text-slate-200">День</span>
+          <span className="block text-xs font-medium text-ink-2">День</span>
           <input
             type="date"
             name="date"
             defaultValue={today}
             max={today}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none sm:text-sm focus:border-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-300"
+            className="rounded-xl border border-line-strong bg-surface px-3 py-2 text-base text-ink outline-none sm:text-sm focus:border-accent"
           />
         </label>
         <SubmitButton pendingLabel="Сохраняем…">Сохранить</SubmitButton>
@@ -79,7 +79,7 @@ export function QuickEntry({
         ) : null}
       </div>
 
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-muted">
         Пустые поля пропускаются. Если за этот день значение уже было, оно заменится.
       </p>
 

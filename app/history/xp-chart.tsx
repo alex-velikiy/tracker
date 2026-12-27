@@ -89,8 +89,8 @@ function ChartTooltip({
   if (!active || !payload || payload.length === 0) return null
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <p className="font-medium text-slate-900 dark:text-slate-100">
+    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-xs shadow-sm">
+      <p className="font-medium text-ink">
         {label ? fullDate(label) : ''}
       </p>
       <ul className="mt-1.5 space-y-1">
@@ -105,10 +105,10 @@ function ChartTooltip({
                 style={{ backgroundColor: `var(--series-${index})` }}
                 className="size-2 shrink-0 rounded-full"
               />
-              <span className="text-slate-600 dark:text-slate-300">
+              <span className="text-ink-2">
                 {spheres[index].name}
               </span>
-              <span className="ml-auto tabular-nums text-slate-900 dark:text-slate-100">
+              <span className="ml-auto tabular-nums text-ink">
                 {item.value} XP
               </span>
             </li>
@@ -134,7 +134,7 @@ export function XpChart({
 
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 4, left: -16 }}>
+          <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 4, left: -8 }}>
             {/* Сплошные волосяные линии: пунктир читается как «прогноз» */}
             <CartesianGrid stroke="var(--viz-grid)" strokeWidth={1} vertical={false} />
             <XAxis
@@ -193,7 +193,7 @@ export function XpChart({
                 style={{ backgroundColor: `var(--series-${index})` }}
                 className="size-2.5 shrink-0 rounded-full"
               />
-              <span className="text-slate-600 dark:text-slate-300">{sphere.name}</span>
+              <span className="text-ink-2">{sphere.name}</span>
             </li>
           ))}
         </ul>

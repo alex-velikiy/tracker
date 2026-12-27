@@ -42,7 +42,7 @@ export function MonthBars({
   return (
     <div>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="money h-auto w-full" role="img" aria-label={ariaLabel}>
-        <line x1={0} x2={WIDTH} y1={zero} y2={zero} strokeWidth={1} className="stroke-slate-200 dark:stroke-slate-700" />
+        <line x1={0} x2={WIDTH} y1={zero} y2={zero} strokeWidth={1} className="stroke-line" />
         {months.map((month, index) => {
           const left = index * groupWidth + 4
           return (
@@ -68,7 +68,7 @@ export function MonthBars({
                   x={left + (groupWidth - 8) / 2}
                   y={9}
                   textAnchor="middle"
-                  className="fill-slate-500 text-[8px] dark:fill-slate-400"
+                  className="fill-muted text-[8px]"
                 >
                   {month.caption}
                 </text>
@@ -77,7 +77,7 @@ export function MonthBars({
                 x={left + (groupWidth - 8) / 2}
                 y={HEIGHT - 4}
                 textAnchor="middle"
-                className="fill-slate-500 text-[9px] dark:fill-slate-400"
+                className="fill-muted text-[9px]"
               >
                 {month.label}
               </text>
@@ -86,7 +86,7 @@ export function MonthBars({
         })}
       </svg>
       {series.length > 1 ? (
-        <div className="mt-1 flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted">
           {series.map((item) => (
             <span key={item.key} className="inline-flex items-center gap-1.5">
               <svg viewBox="0 0 8 8" className="size-2.5" aria-hidden>

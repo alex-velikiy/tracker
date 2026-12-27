@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { activeEventCount, EVENT_UNDO_NOTE, lastActiveEvent } from '@/lib/mcp/events'
+import { activeEventCount, EVENT_UNDO_NOTE, lastActiveEvent } from '@/lib/scoring/events'
 import type { Entry } from '@/lib/types/domain'
 
 let clock = 0

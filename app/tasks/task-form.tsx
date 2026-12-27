@@ -88,7 +88,7 @@ export function TaskForm({
       ) : null}
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-slate-700 dark:text-slate-200">
+        <legend className="text-sm font-medium text-ink-2">
           Тип
         </legend>
 
@@ -151,7 +151,7 @@ export function TaskForm({
             </Field>
           </div>
 
-          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+          <div className="rounded-xl border border-line p-3">
             <Field
               label="Награда за минимальную версию"
               htmlFor={`xpMin-${uid}`}
@@ -169,7 +169,7 @@ export function TaskForm({
                 placeholder="5"
               />
             </Field>
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-xs text-muted">
               Урезанный вариант на плохой день: не час в зале, а десять
               отжиманий. Даёт меньше XP, но <strong>сохраняет серию</strong>. Без
               такого варианта торг с собой заканчивается нулём.
@@ -257,7 +257,7 @@ export function TaskForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-xl px-4 py-2 text-sm text-ink-2 transition-colors hover:bg-sunken"
           >
             Отмена
           </button>
@@ -286,8 +286,8 @@ function KindOption({
     <label
       className={`cursor-pointer rounded-lg border p-3 transition-colors ${
         checked
-          ? 'border-slate-900 bg-slate-50 dark:border-slate-100 dark:bg-slate-900'
-          : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900'
+          ? 'border-accent bg-sunken'
+          : 'border-line hover:bg-sunken'
       }`}
     >
       <input
@@ -298,10 +298,10 @@ function KindOption({
         onChange={onChange}
         className="sr-only"
       />
-      <span className="block text-sm font-medium text-slate-900 dark:text-slate-100">
+      <span className="block text-sm font-medium text-ink">
         {title}
       </span>
-      <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+      <span className="mt-1 block text-xs text-muted">
         {description}
       </span>
     </label>

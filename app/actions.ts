@@ -5,7 +5,9 @@ import { z } from 'zod'
 
 import { validationFailed, type FormState } from '@/lib/actions/state'
 import { currentDate } from '@/lib/dates/day'
+import { getActiveSeason, listEntriesFrom } from '@/lib/db/entries'
 import { getUserSettings } from '@/lib/db/spheres'
+import { EVENT_UNDO_NOTE, lastActiveEvent } from '@/lib/scoring/events'
 import { requireUser } from '@/lib/supabase/auth'
 import { createClient } from '@/lib/supabase/server'
 
@@ -95,6 +97,41 @@ export async function markAdhoc(
     p_date: await today(),
   })
 
+  if (error) return { status: 'error', message: error.message }
+
+  revalidatePath('/')
+  return { status: 'success' }
+}
+
+/**
+ * Отмена последней сегодняшней записи разового события. Журнал только
+ * дописывается (CLAUDE.md, 3.3), поэтому откат — запись с обратным знаком.
+ */
+export async function undoAdhoc(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = taskRefSchema.safeParse({ taskId: formData.get('taskId') })
+  if (!parsed.success) return validationFailed(parsed.error)
+
+  const user = await requireUser()
+  const date = await today()
+  const [entries, season] = await Promise.all([listEntriesFrom(date), getActiveSeason()])
+  const entry = lastActiveEvent(entries, parsed.data.taskId, date)
+  if (!entry) return { status: 'error', message: 'Сегодня это не записано, отменять нечего' }
+  if (!season) return { status: 'error', message: 'Нет активного сезона' }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('entries').insert({
+    user_id: user.id,
+    sphere_id: entry.sphereId,
+    task_id: parsed.data.taskId,
+    season_id: entry.seasonId,
+    date,
+    status: 'adjustment',
+    xp_delta: -entry.xpDelta,
+    note: EVENT_UNDO_NOTE,
+  })
   if (error) return { status: 'error', message: error.message }
 
   revalidatePath('/')

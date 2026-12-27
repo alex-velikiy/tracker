@@ -20,7 +20,7 @@ type Section = 'money' | 'crypto'
 type Action = (state: FormState, formData: FormData) => Promise<FormState>
 
 const textButtonClass =
-  'rounded-lg px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+  'rounded-xl px-2 py-1 text-xs text-muted transition-colors hover:bg-sunken hover:text-ink-2'
 
 /** Подсказки тикеров: самое частое. Можно вписать любой. */
 const ASSET_HINTS = ['USDT', 'USDC', 'ETH', 'BTC', 'TON', 'SOL', 'BNB', 'TRX', 'NOT']
@@ -81,7 +81,7 @@ export function AddAccount({ kinds, label }: { kinds: readonly FinanceAccountKin
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+        className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-strong"
       >
         {label}
       </button>
@@ -89,7 +89,7 @@ export function AddAccount({ kinds, label }: { kinds: readonly FinanceAccountKin
   }
 
   return (
-    <form key={formKey} action={formAction} className="space-y-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <form key={formKey} action={formAction} className="card space-y-4 p-4">
       <AccountFields errors={errors} idKey="new" kinds={kinds} />
       <FormError message={state.status === 'error' ? state.message : undefined} />
       <div className="flex gap-2">
@@ -191,7 +191,7 @@ function HoldingFields({
           </Field>
         ) : null}
       </div>
-      <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+      <label className="flex items-center gap-2 text-sm text-ink-2">
         <input type="checkbox" name="inWork" defaultChecked={holding?.inWork ?? false} className="size-4" />
         {crypto ? 'В работе (Earn, стейкинг, P2P) — не свободные монеты' : 'Депозит — не для трат'}
       </label>
@@ -214,7 +214,7 @@ function AddHolding({ accountId, section }: { accountId: string; section: Sectio
   }
 
   return (
-    <form key={formKey} action={formAction} className="mt-2 space-y-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
+    <form key={formKey} action={formAction} className="mt-2 space-y-3 rounded-xl bg-sunken p-3">
       <input type="hidden" name="accountId" value={accountId} />
       <HoldingFields errors={errors} idKey={`new-${accountId}`} withAmount section={section} />
       <FormError message={state.status === 'error' ? state.message : undefined} />
@@ -241,9 +241,9 @@ function HoldingRow({ holding, section, savedByPlace }: { holding: FinanceHoldin
   return (
     <li className="py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-800 dark:text-slate-100">
+        <p className="text-sm text-ink">
           {holding.asset}
-          {holding.label ? <span className="text-slate-500 dark:text-slate-400"> · {holding.label}</span> : null}
+          {holding.label ? <span className="text-muted"> · {holding.label}</span> : null}
           {holding.inWork || savedByPlace ? (
             <span className="text-sky-700 dark:text-sky-300"> · {section === 'crypto' ? 'в работе' : 'депозит'}</span>
           ) : null}
@@ -251,7 +251,7 @@ function HoldingRow({ holding, section, savedByPlace }: { holding: FinanceHoldin
             <span className="text-emerald-700 dark:text-emerald-400"> · {String(holding.apr).replace('.', ',')} % годовых</span>
           ) : null}
           {holding.manualPriceUsd !== null ? (
-            <span className="text-slate-500 dark:text-slate-400"> · своя цена ${String(holding.manualPriceUsd).replace('.', ',')}</span>
+            <span className="text-muted"> · своя цена ${String(holding.manualPriceUsd).replace('.', ',')}</span>
           ) : null}
         </p>
         <div className="flex items-center">
@@ -268,7 +268,7 @@ function HoldingRow({ holding, section, savedByPlace }: { holding: FinanceHoldin
         </div>
       </div>
       {editing ? (
-        <form action={formAction} className="mt-2 space-y-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
+        <form action={formAction} className="mt-2 space-y-3 rounded-xl bg-sunken p-3">
           <input type="hidden" name="id" value={holding.id} />
           <HoldingFields holding={holding} errors={errors} idKey={holding.id} withAmount={false} section={section} />
           <FormError message={state.status === 'error' ? state.message : undefined} />
@@ -294,11 +294,11 @@ export function AccountCard({
   const errors = state.status === 'error' ? state.fieldErrors : undefined
 
   return (
-    <li className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <li className="card p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="font-medium text-slate-900 dark:text-slate-50">
+        <p className="font-medium text-ink">
           {account.name}{' '}
-          <span className="text-sm font-normal text-slate-500 dark:text-slate-400">· {ACCOUNT_KIND_LABELS[account.kind]}</span>
+          <span className="text-sm font-normal text-muted">· {ACCOUNT_KIND_LABELS[account.kind]}</span>
         </p>
         <div className="flex items-center">
           <button type="button" onClick={() => setEditing((value) => !value)} className={textButtonClass}>
@@ -315,7 +315,7 @@ export function AccountCard({
       </div>
 
       {editing ? (
-        <form action={formAction} className="mt-3 space-y-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+        <form action={formAction} className="mt-3 space-y-3 border-t border-line pt-3">
           <input type="hidden" name="id" value={account.id} />
           <AccountFields account={account} errors={errors} idKey={account.id} kinds={kinds} />
           <FormError message={state.status === 'error' ? state.message : undefined} />
@@ -324,13 +324,13 @@ export function AccountCard({
       ) : null}
 
       {holdings.length > 0 ? (
-        <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+        <ul className="mt-2 divide-y divide-line">
           {holdings.map((holding) => (
             <HoldingRow key={holding.id} holding={holding} section={section} savedByPlace={account.kind === 'deposit'} />
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Пока пусто: добавь, что здесь лежит.</p>
+        <p className="mt-2 text-xs text-muted">Пока пусто: добавь, что здесь лежит.</p>
       )}
 
       <div className="mt-2">
