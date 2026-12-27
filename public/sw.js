@@ -16,7 +16,7 @@
  * негодны — например, после деплоя, сломавшего вход: в сохранённой странице
  * остаются идентификаторы Server Actions прошлой сборки.
  */
-const VERSION = 'v2'
+const VERSION = 'v3'
 const PAGES_CACHE = `tracker-pages-${VERSION}`
 const ASSETS_CACHE = `tracker-assets-${VERSION}`
 const OFFLINE_URL = '/offline'
