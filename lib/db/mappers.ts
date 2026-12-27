@@ -6,6 +6,7 @@ import {
   metricSourceSchema,
   planScopeSchema,
   type Book,
+  type DiaryEntry,
   type Entry,
   type FinanceAccount,
   type FinanceBalance,
@@ -33,6 +34,7 @@ import {
 type Tables = Database['public']['Tables']
 
 type SphereRow = Tables['spheres']['Row']
+type DiaryEntryRow = Tables['diary_entries']['Row']
 type WeeklyReviewRow = Tables['weekly_reviews']['Row']
 type TaskRow = Tables['tasks']['Row']
 type EntryRow = Tables['entries']['Row']
@@ -272,6 +274,18 @@ export function toWeeklyReview(row: WeeklyReviewRow): WeeklyReview {
     gotInWay: row.got_in_way,
     focus: row.focus,
     updatedAt: row.updated_at,
+  }
+}
+
+export function toDiaryEntry(row: DiaryEntryRow): DiaryEntry {
+  return {
+    id: row.id,
+    date: row.date,
+    author: row.author === 'claude' ? 'claude' : 'me',
+    body: row.body,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    archivedAt: row.archived_at,
   }
 }
 

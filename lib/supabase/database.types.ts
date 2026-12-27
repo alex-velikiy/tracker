@@ -121,6 +121,39 @@ export type Database = {
         }
         Relationships: []
       }
+      diary_entries: {
+        Row: {
+          archived_at: string | null
+          author: string
+          body: string
+          created_at: string
+          date: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          author?: string
+          body: string
+          created_at?: string
+          date: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          author?: string
+          body?: string
+          created_at?: string
+          date?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       entries: {
         Row: {
           created_at: string

@@ -2,6 +2,7 @@ import type { CsvColumn } from '@/lib/export/csv'
 import { STATUS_LABELS } from '@/lib/format/status'
 import type {
   Book,
+  DiaryEntry,
   Entry,
   FinanceAccount,
   FinanceBalance,
@@ -49,6 +50,8 @@ export type ExportDump = {
   workoutExercises: WorkoutExercise[]
   workoutSets: WorkoutSet[]
   weeklyReviews: WeeklyReview[]
+  /** Дневник, вместе с убранными записями. */
+  diary: DiaryEntry[]
   /** Финансы: места, валюты и монеты в них, снимки сумм, доход и расход. */
   financeAccounts: FinanceAccount[]
   financeHoldings: FinanceHolding[]
@@ -72,6 +75,7 @@ export function buildDump(input: {
   workoutExercises?: readonly WorkoutExercise[]
   workoutSets?: readonly WorkoutSet[]
   weeklyReviews?: readonly WeeklyReview[]
+  diary?: readonly DiaryEntry[]
   financeAccounts?: readonly FinanceAccount[]
   financeHoldings?: readonly FinanceHolding[]
   financeBalances?: readonly FinanceBalance[]
@@ -96,6 +100,7 @@ export function buildDump(input: {
     workoutExercises: [...(input.workoutExercises ?? [])],
     workoutSets: [...(input.workoutSets ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
     weeklyReviews: [...(input.weeklyReviews ?? [])].sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
+    diary: [...(input.diary ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
     financeAccounts: [...(input.financeAccounts ?? [])],
     financeHoldings: [...(input.financeHoldings ?? [])],
     financeBalances: [...(input.financeBalances ?? [])].sort((a, b) => a.date.localeCompare(b.date)),

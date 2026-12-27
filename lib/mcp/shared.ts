@@ -17,7 +17,7 @@ export const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHi
 export const APPEND = { ...WRITE, idempotentHint: false }
 export const REPLACE = { ...WRITE, destructiveHint: true }
 
-export const idField = z.uuid().describe('id из get_today, get_setup, get_workout или get_finances')
+export const idField = z.uuid().describe('id из ответов трекера')
 export const dateField = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Дата в виде ГГГГ-ММ-ДД')
@@ -64,9 +64,9 @@ export async function activeTasks(): Promise<Task[]> {
 }
 
 /** Номера карт и ключи не пишем никуда, не только в финансы. */
-function assertNoSecrets(item: object): void {
+function assertNoSecrets(item: object, isSecret: (text: string) => boolean): void {
   for (const [key, value] of Object.entries(item)) {
-    if (typeof value === 'string' && !/id$/i.test(key) && looksLikeSecret(value)) throw new ToolError(SECRET_MESSAGE)
+    if (typeof value === 'string' && !/id$/i.test(key) && isSecret(value)) throw new ToolError(SECRET_MESSAGE)
   }
 }
 
@@ -79,13 +79,14 @@ export type Saved = { line: string; id?: string }
 export async function saveEach<T extends object>(
   items: readonly T[],
   save: (item: T) => Promise<Saved>,
+  isSecret: (text: string) => boolean = looksLikeSecret,
 ): Promise<{ saved: { text: string; id?: string }[]; failed?: string[] }> {
   assertUnique(items.flatMap((item) => ('id' in item && typeof item.id === 'string' ? [item.id] : [])))
   const saved: { text: string; id?: string }[] = []
   const failed: string[] = []
   for (const item of items) {
     try {
-      assertNoSecrets(item)
+      assertNoSecrets(item, isSecret)
       const result = await save(item)
       await log([result.line])
       saved.push({ text: result.line, id: result.id })

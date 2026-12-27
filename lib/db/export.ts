@@ -1,4 +1,5 @@
 import { listBooks } from '@/lib/db/books'
+import { listDiary } from '@/lib/db/diary'
 import { listFinanceAccounts, listFinanceBalances, listFinanceFlows, listFinanceHoldings } from '@/lib/db/finance'
 import { toEntry } from '@/lib/db/mappers'
 import { listAllMetricValues, listMetrics } from '@/lib/db/metrics'
@@ -12,6 +13,7 @@ import { fetchAllPages } from '@/lib/db/paginate'
 import { createClient } from '@/lib/supabase/server'
 import type {
   Book,
+  DiaryEntry,
   Entry,
   FinanceAccount,
   FinanceBalance,
@@ -66,6 +68,7 @@ export type ExportData = {
   workoutExercises: WorkoutExercise[]
   workoutSets: WorkoutSet[]
   weeklyReviews: WeeklyReview[]
+  diary: DiaryEntry[]
   financeAccounts: FinanceAccount[]
   financeHoldings: FinanceHolding[]
   financeBalances: FinanceBalance[]
@@ -87,6 +90,7 @@ export async function loadExportData(): Promise<ExportData> {
     program,
     workoutSets,
     weeklyReviews,
+    diary,
     financeAccounts,
     financeHoldings,
     financeBalances,
@@ -105,6 +109,7 @@ export async function loadExportData(): Promise<ExportData> {
       listWorkoutProgram(),
       listAllWorkoutSets(),
       listWeeklyReviews(1000),
+      listDiary(),
       listFinanceAccounts(),
       listFinanceHoldings(),
       listFinanceBalances(),
@@ -126,6 +131,7 @@ export async function loadExportData(): Promise<ExportData> {
     workoutExercises: program.exercises,
     workoutSets,
     weeklyReviews,
+    diary,
     financeAccounts,
     financeHoldings,
     financeBalances,

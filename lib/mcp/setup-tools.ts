@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { createDiaryEntry, setDiaryArchived, updateDiaryEntry } from '@/app/diary/actions'
 import {
   createAccount,
   createHolding,
@@ -27,6 +28,7 @@ import { idleFormState } from '@/lib/actions/state'
 import { addDaysToDate } from '@/lib/dates/day'
 import { undoAssistantCall } from '@/lib/db/assistant-log'
 import { listBooks } from '@/lib/db/books'
+import { listDiary } from '@/lib/db/diary'
 import { getActiveSeason } from '@/lib/db/entries'
 import { listFinanceAccounts, listFinanceHoldings } from '@/lib/db/finance'
 import { listMetrics } from '@/lib/db/metrics'
@@ -35,6 +37,7 @@ import { listWeeklyReviews } from '@/lib/db/review'
 import { listSpheres } from '@/lib/db/spheres'
 import { listTasks } from '@/lib/db/tasks'
 import { listWorkoutProgram, listWorkoutSetsFrom } from '@/lib/db/training'
+import { looksLikeCredential } from '@/lib/diary/guard'
 import { describeChanges, keep } from '@/lib/mcp/diff'
 import { defineTool, ToolError } from '@/lib/mcp/protocol'
 import {
@@ -51,7 +54,7 @@ import {
 } from '@/lib/mcp/shared'
 import { reviewWeekStart } from '@/lib/review/summary'
 import { workoutFor } from '@/lib/training/today'
-import { bookStatusSchema, financeAccountKindSchema } from '@/lib/types/domain'
+import { bookStatusSchema, diaryAuthorSchema, financeAccountKindSchema } from '@/lib/types/domain'
 import { SPHERE_PALETTE } from '@/lib/ui/sphere-colors'
 import { ACCOUNT_KIND_LABELS } from '@/lib/validation/finance'
 import { BOOK_STATUS_LABELS } from '@/lib/validation/books'
@@ -627,6 +630,74 @@ export const saveFinanceRows = defineTool({
       }
       return { id: row.id, line: `Финансы, «${name}»: ${changes}` }
     }),
+})
+
+// --- Дневник --------------------------------------------------------------------------------------------
+
+const DIARY_AUTHOR = { me: 'твои слова', claude: 'наблюдение Claude' } as const
+const excerpt = (text: string) => (text.length > 120 ? `${text.slice(0, 117)}…` : text)
+
+export const saveDiary = defineTool({
+  name: 'save_diary',
+  title: 'Записать в дневник',
+  description: `Записывает в дневник. author me — слова человека: близко к тому, как он сказал, без твоих добавлений и выводов. author claude — твоё наблюдение: факт или связь, которые видны в его словах и данных, одно-три предложения. Не смешивай их в одной записи. В наблюдениях никаких оценок характера, диагнозов и догадок о здоровье, деньгах и чужой личной жизни. ${NEW_OR_EDIT} Автора и чужой текст не переписывай: наблюдение исправляй, слова человека — только по его просьбе.`,
+  schema: z.object({
+    items: z
+      .array(
+        z.object({
+          id: idField.optional(),
+          author: diaryAuthorSchema.optional().describe('Только для новой'),
+          date: dateField.optional().describe('О каком дне запись, по умолчанию сегодня'),
+          text: z.string().trim().min(1).max(4000).optional(),
+          archived: archivedField,
+        }),
+      )
+      .min(1)
+      .max(31),
+  }),
+  annotations: REPLACE,
+  run: ({ items }) =>
+    saveEach(
+      items,
+      async (item) => {
+        const entries = await listDiary()
+        if (item.id === undefined) {
+          const text = required(item.text, 'Нужен текст записи')
+          const author = required(item.author, 'Нужен author: me или claude')
+          const date = item.date ?? (await userToday())
+          const twin = entries.some(
+            (row) => row.archivedAt === null && row.date === date && row.author === author && row.body === text,
+          )
+          if (twin) throw new ToolError(`За ${date} такая запись уже есть`)
+          throwIfFailed(await createDiaryEntry(idleFormState, form({ date, author, body: text })), 'Дневник')
+          return {
+            id: createdId(entries, await listDiary()),
+            line: `Дневник за ${date}, ${DIARY_AUTHOR[author]}: ${excerpt(text)}`,
+          }
+        }
+
+        const entry = find(entries, item.id, 'Запись')
+        if (item.author !== undefined && item.author !== entry.author) throw new ToolError('Автора записи поменять нельзя')
+        const next = { date: keep(item.date, entry.date), body: keep(item.text, entry.body) }
+        if (item.date !== undefined || item.text !== undefined) {
+          throwIfFailed(await updateDiaryEntry(idleFormState, form({ ...next, id: entry.id })), 'Дневник')
+        }
+        if (item.archived !== undefined && item.archived !== isArchived(entry)) {
+          await setDiaryArchived(form({ id: entry.id, archived: item.archived }))
+          await confirmArchived(listDiary, entry.id, item.archived, 'Запись дневника')
+        }
+        return {
+          id: entry.id,
+          line: `Дневник за ${entry.date}, ${DIARY_AUTHOR[entry.author]}: ${describeChanges([
+            ['дата', entry.date, next.date],
+            ['текст', excerpt(entry.body), excerpt(next.body)],
+            ['текст дальше начала', false, excerpt(entry.body) === excerpt(next.body) && entry.body !== next.body],
+            ['убрана', isArchived(entry), item.archived ?? isArchived(entry)],
+          ])}`,
+        }
+      },
+      looksLikeCredential,
+    ),
 })
 
 // --- Разбор недели, спорт, сезон ----------------------------------------------------------------------

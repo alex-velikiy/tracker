@@ -22,9 +22,10 @@ import { latestBalances } from '@/lib/finance/summary'
 import { amountField, resolveAmount } from '@/lib/mcp/amounts'
 import { describeChanges, keep } from '@/lib/mcp/diff'
 import { defineTool, ToolError, type McpTool, type ServerInfo } from '@/lib/mcp/protocol'
-import { getFinances, getHistory, getRecentChanges, getSetup, getWorkout, loadFinance } from '@/lib/mcp/read-tools'
+import { getFinances, getHistory, getRecentChanges, getSetup, getWorkout, loadFinance, readDiary } from '@/lib/mcp/read-tools'
 import {
   saveBooks,
+  saveDiary,
   saveFinancePlaces,
   saveFinanceRows,
   saveGoals,
@@ -77,11 +78,12 @@ import type { Task } from '@/lib/types/domain'
 export const SERVER_INFO: ServerInfo = {
   name: 'tracker',
   title: 'Трекер саморазвития',
-  version: '2.0.0',
+  version: '2.1.0',
   instructions: [
     'Личный трекер пользователя: привычки, показатели, план, цели, спорт, книги, финансы. Человек рассказывает и просит, часто голосом, а ты читаешь, разбираешь и меняешь.',
     'Рассказ о дне: сначала get_today (о деньгах — get_finances), потом записывай. id бери только из ответов трекера.',
     'Вопросы «что получилось, что нет»: get_history. Опирайся на цифры оттуда, называй сначала то, что идёт, и не больше одной-двух причин, которые видны в данных. Без нотаций.',
+    'Дневник (save_diary, read_diary): рассказал, как прошёл день, что мешало или о чём думает — запиши это его словами. Если видишь в данных или словах связь, к которой стоит вернуться, добавь отдельной записью своё наблюдение, коротко и без оценок. Скажи, что записал.',
     'Менять настройку (привычки, XP, сферы, цели, места в финансах): get_setup, затем save_…. Только по прямой просьбе. Сам предлагать можно, менять по своей идее нельзя.',
     'Записывай только то, что человек сказал сам. Не упомянул привычку — не трогай её, это не пропуск.',
     'Если непонятно, к чему относятся слова, или число сильно отличается от прошлого, переспроси до записи: распознавание голоса ошибается.',
@@ -603,6 +605,7 @@ export const TOOLS: readonly McpTool[] = [
   getWorkout,
   getFinances,
   getRecentChanges,
+  readDiary,
   markHabits,
   logEvent,
   undoEvent,
@@ -612,6 +615,7 @@ export const TOOLS: readonly McpTool[] = [
   updatePlanItem,
   saveWorkoutSets,
   saveWeekReview,
+  saveDiary,
   saveBooks,
   saveGoals,
   saveHabits,

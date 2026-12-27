@@ -18,6 +18,7 @@ export const NAV_GROUPS: readonly { title: string; links: readonly NavLink[] }[]
       { href: '/overview', label: 'Обзор', icon: 'overview' },
       { href: '/history', label: 'История', icon: 'history' },
       { href: '/review', label: 'Разбор недели', icon: 'review' },
+      { href: '/diary', label: 'Дневник', icon: 'diary' },
       { href: '/season', label: 'Сезон', icon: 'season' },
     ],
   },

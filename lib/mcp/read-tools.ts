@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { addDaysToDate, isBefore, startOfIsoWeek } from '@/lib/dates/day'
 import { listAssistantCalls } from '@/lib/db/assistant-log'
 import { listBooks } from '@/lib/db/books'
+import { listDiary } from '@/lib/db/diary'
 import { getActiveSeason, listEntriesFrom } from '@/lib/db/entries'
 import { listFinanceAccounts, listFinanceBalances, listFinanceHoldings } from '@/lib/db/finance'
 import { listMetrics, listMetricValuesFrom } from '@/lib/db/metrics'
@@ -26,11 +27,13 @@ import {
 } from '@/lib/mcp/history'
 import { defineTool, ToolError } from '@/lib/mcp/protocol'
 import { dateField, READ, userToday } from '@/lib/mcp/shared'
+import { searchDiary } from '@/lib/diary/view'
 import { goalProgress } from '@/lib/plan/goal-progress'
 import { seasonBounds } from '@/lib/scoring/season'
 import { sphereProgress, xpBySphere } from '@/lib/scoring/xp'
 import { formatProgram } from '@/lib/training/program'
 import { lastResult, setCells, workoutFor, workoutProgress } from '@/lib/training/today'
+import { diaryAuthorSchema, type DiaryAuthor, type DiaryEntry } from '@/lib/types/domain'
 import { SPHERE_PALETTE } from '@/lib/ui/sphere-colors'
 import { ACCOUNT_KIND_LABELS } from '@/lib/validation/finance'
 
@@ -42,7 +45,7 @@ export const getHistory = defineTool({
   name: 'get_history',
   title: 'История и разбор периода',
   description:
-    'Что было за период и как это рядом с таким же прошлым периодом: привычки (доля, серии, пропуски, дни недели), каждый день, разовые события, XP, показатели, план, тренировки, разборы недель, книги. По умолчанию последние 7 дней, дальше 31 дня дни сводятся в недели. Вызывай, когда человек спрашивает, что получилось, что нет, как прошла неделя или месяц. Доля считается от дней, когда привычку ждали: отдых и сегодняшний незаконченный день в пропуски не идут.',
+    'Что было за период и как это рядом с таким же прошлым периодом: привычки (доля, серии, пропуски, дни недели), каждый день, разовые события, XP, показатели, план, тренировки, разборы недель, книги, записи дневника. По умолчанию последние 7 дней, дальше 31 дня дни сводятся в недели. Вызывай, когда человек спрашивает, что получилось, что нет, как прошла неделя или месяц. Доля считается от дней, когда привычку ждали: отдых и сегодняшний незаконченный день в пропуски не идут.',
   schema: z.object({
     from: dateField.optional().describe('Первый день, ГГГГ-ММ-ДД'),
     to: dateField.optional().describe('Последний день, по умолчанию сегодня'),
@@ -58,7 +61,7 @@ export const getHistory = defineTool({
     const before = previousPeriod(period).from
     // серии считаются от начала сезона, а не только внутри периода
     const start = season && isBefore(season.startDate, before) ? season.startDate : before
-    const [spheres, tasks, entries, metrics, values, plan, program, sets, reviews, books] = await Promise.all([
+    const [spheres, tasks, entries, metrics, values, plan, program, sets, reviews, books, diary] = await Promise.all([
       listSpheres(),
       listTasks(),
       listEntriesFrom(start),
@@ -69,6 +72,7 @@ export const getHistory = defineTool({
       listWorkoutSetsFrom(period.from),
       listWeeklyReviews(60),
       listBooks(),
+      listDiary({ from: period.from, to: period.to }),
     ])
     const sphereNames = new Map(spheres.map((sphere) => [sphere.id, sphere.name]))
     const yesterday = addDaysToDate(today, -1)
@@ -102,7 +106,42 @@ export const getHistory = defineTool({
       booksFinished: books
         .filter((book) => book.finishedOn !== null && book.finishedOn >= period.from && book.finishedOn <= period.to)
         .map((book) => book.title),
+      diary: diaryForHistory(diary, period.days),
     }
+  },
+})
+
+/** Месяц отдаём текстом, дольше — только число записей: их читает read_diary. */
+function diaryForHistory(entries: readonly DiaryEntry[], days: number) {
+  const live = entries.filter((entry) => entry.archivedAt === null)
+  return days > 31 ? { count: live.length, readWith: 'read_diary' } : live.map(diaryRow)
+}
+
+// --- Дневник -------------------------------------------------------------------------
+
+const AUTHOR_TEXT: Record<DiaryAuthor, string> = { me: 'слова человека', claude: 'наблюдение Claude' }
+
+function diaryRow(entry: DiaryEntry) {
+  return { id: entry.id, date: entry.date, who: AUTHOR_TEXT[entry.author], text: entry.body }
+}
+
+export const readDiary = defineTool({
+  name: 'read_diary',
+  title: 'Прочитать дневник',
+  description:
+    'Записи дневника, новые сверху: слова человека и наблюдения Claude, помечены отдельно. query ищет записи, где есть все слова запроса (ищи по началу слова, без окончания). Без дат — весь дневник. Вызывай, когда спрашивают, что происходило раньше, и перед разбором долгого периода.',
+  schema: z.object({
+    from: dateField.optional(),
+    to: dateField.optional(),
+    query: z.string().max(100).optional(),
+    author: diaryAuthorSchema.optional().describe('me — слова человека, claude — наблюдения'),
+    limit: z.number().int().min(1).max(200).default(60),
+  }),
+  annotations: READ,
+  run: async ({ from, to, query, author, limit }) => {
+    const live = (await listDiary({ from, to })).filter((entry) => entry.archivedAt === null)
+    const found = searchDiary(live, { query, author })
+    return { found: found.length, shown: Math.min(found.length, limit), entries: found.slice(0, limit).map(diaryRow) }
   },
 })
 

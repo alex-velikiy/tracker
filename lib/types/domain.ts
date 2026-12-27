@@ -246,6 +246,20 @@ export const weeklyReviewSchema = z.object({
 })
 export type WeeklyReview = z.infer<typeof weeklyReviewSchema>
 
+/** Кто написал запись дневника: человек или Claude из своих наблюдений. */
+export const diaryAuthorSchema = z.enum(['me', 'claude'])
+export type DiaryAuthor = z.infer<typeof diaryAuthorSchema>
+
+export type DiaryEntry = {
+  id: string
+  date: string
+  author: DiaryAuthor
+  body: string
+  createdAt: string
+  updatedAt: string
+  archivedAt: string | null
+}
+
 /**
  * Финансы (раздел 3.10 CLAUDE.md). Только названия мест и суммы: номеров
  * карт, адресов кошельков и ключей здесь нет и быть не должно.
