@@ -43,6 +43,20 @@ function percentOf(done: number, due: number): number | null {
 const round = (value: number) => Math.round(value * 100) / 100
 const inside = (date: IsoDate, period: Period) => date >= period.from && date <= period.to
 
+/**
+ * Сколько дней подряд привычка не сделана, считая назад от вчера. Незакрытый день
+ * тоже пропуск: человек мог давно не открывать сайт. Отдых серию не рвёт.
+ */
+function missedInRow(statuses: ReadonlyMap<string, DayStatus>, task: Task, today: IsoDate): number {
+  let missed = 0
+  for (let date = addDaysToDate(today, -1); !isBefore(date, task.createdDate); date = addDaysToDate(date, -1)) {
+    const status = statuses.get(`${task.id} ${date}`)
+    if (status === 'full' || status === 'min') break
+    if (status !== 'rest') missed += 1
+  }
+  return missed
+}
+
 type Counts = { done: number; due: number }
 
 export function habitReport(input: {
@@ -79,7 +93,7 @@ export function habitReport(input: {
       add(totals.now, now)
       add(totals.before, past)
       if (task.archivedAt !== null && now.full + now.min + now.rest + now.missed === 0) return []
-      const { streak, missedInRow } = streakInfo({ statuses, taskId: task.id, today, createdDate: task.createdDate })
+      const { streak } = streakInfo({ statuses, taskId: task.id, today, createdDate: task.createdDate })
       return [
         {
           title: task.title,
@@ -88,7 +102,7 @@ export function habitReport(input: {
           ...now,
           previousPercent: past.percent,
           streakNow: task.archivedAt === null ? streak : undefined,
-          missedInRowNow: task.archivedAt === null ? missedInRow : undefined,
+          missedInRowNow: task.archivedAt === null ? missedInRow(statuses, task, today) : undefined,
         },
       ]
     })

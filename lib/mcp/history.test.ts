@@ -44,7 +44,7 @@ describe('привычки за период', () => {
 
   it('отдых и сегодня не считаются пропуском, прошлый период рядом', () => {
     // 21 сделано, 22 минимум, 23 отдых, 24–26 пропуски, 27 ещё идёт
-    expect(report.habits[0]).toMatchObject({ full: 1, min: 1, rest: 1, missed: 3, percent: 40, previousPercent: 14 })
+    expect(report.habits[0]).toMatchObject({ full: 1, min: 1, rest: 1, missed: 3, percent: 40, previousPercent: 14, missedInRowNow: 3 })
     expect(report).toMatchObject({ percent: 40, previousPercent: 14, allDoneDays: 2, emptyDays: 3 })
   })
 

@@ -88,7 +88,7 @@ export const getHistory = defineTool({
       period: { from: period.from, to: period.to, days: period.days, comparedWith: previousPeriod(period) },
       note:
         closed !== null && isBefore(closed, yesterday) && period.to > closed
-          ? `Сайт не открывали с ${closed}: дни после него ещё не закрыты, и разрешённый отдых там пока выглядит пропуском.`
+          ? `Дни после ${closed} ещё не закрыты, они закроются, когда человек откроет сайт. До этого разрешённый отдых там выглядит пропуском, а штрафы не посчитаны.`
           : undefined,
       habits: habitReport({ entries, tasks, sphereNames, period, today }),
       events: eventReport({ entries, tasks, period }),
