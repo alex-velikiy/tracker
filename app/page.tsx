@@ -243,9 +243,11 @@ export default async function DashboardPage() {
   const notice = 'card px-4 py-3 text-sm text-ink-2'
 
   return (
-    <main className="page page-wide space-y-4">
+    <main className="page page-wide">
       <Nav current="/" />
 
+      {/* Отступы — внутри: на самом main они сдвинули бы закреплённую панель */}
+      <div className="space-y-4">
       <TodayHero
         week={weekDays({ statuses: dayStatuses, tasks: dailyTasks, today })}
         done={markedCount}
@@ -357,6 +359,7 @@ export default async function DashboardPage() {
 
           <SphereGrid spheres={activeSpheres} totals={totals} />
         </div>
+      </div>
       </div>
     </main>
   )
