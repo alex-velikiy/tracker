@@ -47,6 +47,8 @@ export type Completion = {
 /**
  * Сколько раз сделано за период включительно. Отдых в знаменатель не входит:
  * он разрешён правилами. Сегодня без отметки не считается пропуском — день идёт.
+ * Закрытый день без единой записи тоже: закрытие пишет пропуск каждой живой
+ * привычке, значит, эта тогда лежала в архиве.
  */
 export function completion(input: {
   statuses: ReadonlyMap<string, DayStatus>
@@ -55,6 +57,8 @@ export function completion(input: {
   from: IsoDate
   to: IsoDate
   today: IsoDate
+  /** По какой день сайт уже закрыл дни (last_processed_date). */
+  closedThrough?: IsoDate | null
 }): Completion {
   const { statuses, taskId, createdDate, from, to, today } = input
   const result = { full: 0, min: 0, rest: 0, missed: 0 }
@@ -63,6 +67,7 @@ export function completion(input: {
 
   for (let date = first; !isBefore(last, date); date = addDaysToDate(date, 1)) {
     const status = statuses.get(`${taskId} ${date}`)
+    if (status === undefined && input.closedThrough && date <= input.closedThrough) continue
     if (status === 'full') result.full += 1
     else if (status === 'min') result.min += 1
     else if (status === 'rest') result.rest += 1

@@ -41,11 +41,13 @@ export function HabitMosaic({
   sphereById,
   statuses,
   today,
+  closedThrough,
 }: {
   tasks: readonly Task[]
   sphereById: ReadonlyMap<string, Sphere>
   statuses: ReadonlyMap<string, DayStatus>
   today: IsoDate
+  closedThrough: IsoDate | null
 }) {
   return (
     <>
@@ -59,6 +61,7 @@ export function HabitMosaic({
             from: addDaysToDate(today, -29),
             to: today,
             today,
+            closedThrough,
           })
           return (
             <li key={task.id} className="card flex flex-col p-3.5" style={sphereColorVars(sphereById.get(task.sphereId)?.color ?? '#64748b')}>

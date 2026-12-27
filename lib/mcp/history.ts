@@ -47,11 +47,18 @@ const inside = (date: IsoDate, period: Period) => date >= period.from && date <=
  * Сколько дней подряд привычка не сделана, считая назад от вчера. Незакрытый день
  * тоже пропуск: человек мог давно не открывать сайт. Отдых серию не рвёт.
  */
-function missedInRow(statuses: ReadonlyMap<string, DayStatus>, task: Task, today: IsoDate): number {
+function missedInRow(
+  statuses: ReadonlyMap<string, DayStatus>,
+  task: Task,
+  today: IsoDate,
+  closedThrough: IsoDate | null | undefined,
+): number {
   let missed = 0
   for (let date = addDaysToDate(today, -1); !isBefore(date, task.createdDate); date = addDaysToDate(date, -1)) {
     const status = statuses.get(`${task.id} ${date}`)
     if (status === 'full' || status === 'min') break
+    // в архиве привычку не ждали
+    if (status === undefined && closedThrough && date <= closedThrough) continue
     if (status !== 'rest') missed += 1
   }
   return missed
@@ -65,8 +72,9 @@ export function habitReport(input: {
   sphereNames: ReadonlyMap<string, string>
   period: Period
   today: IsoDate
+  closedThrough?: IsoDate | null
 }) {
-  const { entries, tasks, sphereNames, period, today } = input
+  const { entries, tasks, sphereNames, period, today, closedThrough } = input
   const statuses = statusByTaskAndDate(entries)
   const before = previousPeriod(period)
 
@@ -77,7 +85,7 @@ export function habitReport(input: {
     return isBefore(archived, to) ? archived : to
   }
   const count = (task: Task, from: IsoDate, to: IsoDate) =>
-    completion({ statuses, taskId: task.id, createdDate: task.createdDate, from, to: lastDay(task, to), today })
+    completion({ statuses, taskId: task.id, createdDate: task.createdDate, from, to: lastDay(task, to), today, closedThrough })
 
   const totals = { now: { done: 0, due: 0 }, before: { done: 0, due: 0 } }
   const add = (target: Counts, part: { full: number; min: number; missed: number }) => {
@@ -102,7 +110,7 @@ export function habitReport(input: {
           ...now,
           previousPercent: past.percent,
           streakNow: task.archivedAt === null ? streak : undefined,
-          missedInRowNow: task.archivedAt === null ? missedInRow(statuses, task, today) : undefined,
+          missedInRowNow: task.archivedAt === null ? missedInRow(statuses, task, today, closedThrough) : undefined,
         },
       ]
     })

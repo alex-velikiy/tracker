@@ -61,6 +61,12 @@ describe('привычки за период', () => {
     })
   })
 
+  it('дни, когда привычка лежала в архиве, не пропуски', () => {
+    const [run] = habitReport({ entries, tasks: [task('run')], sphereNames, period: week, today, closedThrough: '2026-12-25' }).habits
+    // 25 закрыт без записи — не ждали; 24 пропуск, 26 ещё не закрыт
+    expect(run).toMatchObject({ missed: 2, percent: 50, missedInRowNow: 2 })
+  })
+
   it('длинный период — по неделям', () => {
     const long = habitReport({ entries, tasks, sphereNames, today, period: periodOf({ from: '2026-11-20', today }) })
     expect(long.days).toBeUndefined()

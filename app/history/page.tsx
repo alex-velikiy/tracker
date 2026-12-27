@@ -184,7 +184,7 @@ export default async function HistoryPage({
 
       {habits.length > 0 ? (
         <section className="mt-5" aria-label="Привычки по дням">
-          <HabitMosaic tasks={habits} sphereById={sphereById} statuses={statusByTaskAndDate(allEntries)} today={today} />
+          <HabitMosaic tasks={habits} sphereById={sphereById} statuses={statusByTaskAndDate(allEntries)} today={today} closedThrough={settings?.lastProcessedDate ?? null} />
         </section>
       ) : null}
 

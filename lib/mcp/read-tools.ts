@@ -94,7 +94,7 @@ export const getHistory = defineTool({
         closed !== null && isBefore(closed, yesterday) && period.to > closed
           ? `Дни после ${closed} ещё не закрыты, они закроются, когда человек откроет сайт. До этого разрешённый отдых там выглядит пропуском, а штрафы не посчитаны.`
           : undefined,
-      habits: habitReport({ entries, tasks, sphereNames, period, today }),
+      habits: habitReport({ entries, tasks, sphereNames, period, today, closedThrough: closed }),
       events: eventReport({ entries, tasks, period }),
       xp: xpReport({ entries, sphereNames, period }),
       metrics: metricReport({ metrics: metrics.filter((metric) => metric.archivedAt === null), values, period }),
