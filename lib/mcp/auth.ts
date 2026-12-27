@@ -53,5 +53,5 @@ export async function verifyBearer(
 
   const info = userInfoSchema.safeParse(await response.json().catch(() => null))
   if (!info.success || info.data.sub !== claims.sub) return { ok: false, reason: 'invalid' }
-  return { ok: true, session: { token, user: { id: info.data.sub, email: info.data.email ?? null } } }
+  return { ok: true, session: { token, user: { id: info.data.sub, email: info.data.email ?? null }, callId: crypto.randomUUID() } }
 }

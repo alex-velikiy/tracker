@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import type { FormState } from '@/lib/actions/state'
+import { undoAssistantCall } from '@/lib/db/assistant-log'
 import { requireUser } from '@/lib/supabase/auth'
 import { createClient } from '@/lib/supabase/server'
 
@@ -21,4 +22,17 @@ export async function disconnectClaude(_prev: FormState, formData: FormData): Pr
 
   revalidatePath('/settings')
   return { status: 'success', message: 'Claude отключён' }
+}
+
+/** Вернуть всё, что сделал один вызов из чата. Правка могла быть в любом разделе. */
+export async function undoClaudeChange(_prev: FormState, formData: FormData): Promise<FormState> {
+  const callId = z.uuid().safeParse(formData.get('callId'))
+  if (!callId.success) return { status: 'error', message: 'Запись не найдена, обновите страницу' }
+
+  await requireUser()
+  const result = await undoAssistantCall(callId.data)
+  if (!result.ok) return { status: 'error', message: result.message }
+
+  revalidatePath('/', 'layout')
+  return { status: 'success' }
 }

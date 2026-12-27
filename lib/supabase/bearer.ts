@@ -13,6 +13,11 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 export type BearerSession = {
   token: string
   user: { id: string; email: string | null }
+  /**
+   * Номер этого запроса. Уходит в базу заголовком, и по нему все правки одного
+   * вызова отменяются вместе (миграция 21).
+   */
+  callId: string
 }
 
 const storage = new AsyncLocalStorage<BearerSession>()

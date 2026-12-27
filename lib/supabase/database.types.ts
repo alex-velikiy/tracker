@@ -39,20 +39,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      assistant_changes: {
+        Row: {
+          after: Json
+          before: Json | null
+          call_id: string
+          created_at: string
+          id: number
+          row_id: string
+          table_name: string
+          undone_at: string | null
+          user_id: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       assistant_log: {
         Row: {
+          call_id: string | null
           created_at: string
           id: string
           summary: string
           user_id: string
         }
         Insert: {
+          call_id?: string | null
           created_at?: string
           id?: string
           summary: string
           user_id: string
         }
         Update: {
+          call_id?: string | null
           created_at?: string
           id?: string
           summary?: string
@@ -917,6 +936,7 @@ export type Database = {
         Args: { p_days: Json }
         Returns: number
       }
+      undo_assistant_call: { Args: { p_call_id: string }; Returns: number }
     }
     Enums: {
       entry_status:

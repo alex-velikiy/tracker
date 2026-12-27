@@ -1,5 +1,6 @@
 import { ClaudeDisconnect } from '@/app/settings/claude-disconnect'
-import { listAssistantLog } from '@/lib/db/assistant-log'
+import { ClaudeUndo } from '@/app/settings/claude-undo'
+import { listAssistantCalls } from '@/lib/db/assistant-log'
 import { getSiteOrigin } from '@/lib/site-url'
 import { createClient } from '@/lib/supabase/server'
 
@@ -13,7 +14,7 @@ export async function ClaudePanel({ timezone }: { timezone: string }) {
   const [origin, grants, log] = await Promise.all([
     getSiteOrigin(),
     supabase.auth.oauth.listGrants().catch(() => ({ data: null, error: true as const })),
-    listAssistantLog().catch(() => null),
+    listAssistantCalls().catch(() => null),
   ])
   const clientIds = (grants.data ?? []).map((grant) => grant.client.id)
   const time = new Intl.DateTimeFormat('ru-RU', {
@@ -28,7 +29,7 @@ export async function ClaudePanel({ timezone }: { timezone: string }) {
     <section className="mt-10">
       <h2 className="font-semibold text-ink">Claude</h2>
       <p className="mt-1 text-xs text-muted">
-        Рассказываете день в чате, а Claude сам отмечает привычки, замеры, суммы и план.
+        Рассказываете день в чате, а Claude сам вносит его сюда, разбирает неделю и меняет настройки, если попросите.
       </p>
 
       <div className="card mt-4 space-y-4 p-4">
@@ -55,13 +56,22 @@ export async function ClaudePanel({ timezone }: { timezone: string }) {
           ) : log.length === 0 ? (
             <p className="mt-2 text-xs text-muted">Пока ничего.</p>
           ) : (
-            <ul className="mt-2 space-y-2">
-              {log.map((row) => (
-                <li key={row.id} className="text-sm text-ink-2">
-                  <span className="mr-2 text-xs text-muted">
-                    {time.format(new Date(row.createdAt))}
-                  </span>
-                  <span className={row.summary.startsWith('Сумма.') ? 'money' : undefined}>{row.summary}</span>
+            <ul className="mt-1 divide-y divide-line">
+              {log.map((call, index) => (
+                <li key={call.callId ?? `old-${index}`} className="flex items-start gap-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted">{time.format(new Date(call.createdAt))}</p>
+                    {call.lines.map((line, lineIndex) => (
+                      <p
+                        key={lineIndex}
+                        className={`mt-0.5 text-sm break-words ${call.state === 'undone' ? 'text-muted line-through' : 'text-ink-2'}`}
+                      >
+                        <span className={/^(Сумма|Финансы)/.test(line) ? 'money' : undefined}>{line}</span>
+                      </p>
+                    ))}
+                  </div>
+                  {call.state === 'undoable' && call.callId ? <ClaudeUndo callId={call.callId} /> : null}
+                  {call.state === 'undone' ? <span className="shrink-0 py-1.5 text-xs text-muted">Возвращено</span> : null}
                 </li>
               ))}
             </ul>

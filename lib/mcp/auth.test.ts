@@ -32,7 +32,7 @@ describe('токен Claude', () => {
 
   it('пользователь берётся из ответа Supabase', async () => {
     const result = await verifyBearer(oauthToken, ENV, answer(200, { sub: SUB, email: 'a@b.kz' }))
-    expect(result).toEqual({ ok: true, session: { token: oauthToken, user: { id: SUB, email: 'a@b.kz' } } })
+    expect(result).toEqual({ ok: true, session: { token: oauthToken, user: { id: SUB, email: 'a@b.kz' }, callId: expect.any(String) } })
   })
 
   it('отозванный токен и чужой ответ отклоняются', async () => {

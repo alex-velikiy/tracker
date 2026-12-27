@@ -18,7 +18,7 @@ export async function createClient() {
     // Запрос от Claude (lib/supabase/bearer.ts): кук нет, есть токен.
     return createTokenClient<Database>(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-      global: { headers: { Authorization: `Bearer ${bearer.token}` } },
+      global: { headers: { Authorization: `Bearer ${bearer.token}`, 'x-tracker-call': bearer.callId } },
     })
   }
 
